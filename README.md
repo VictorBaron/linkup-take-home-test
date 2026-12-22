@@ -41,7 +41,7 @@ pnpm test:integration    # repositories against PostgreSQL
 
 ## Starting point
 
-The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. The work for this project starts after commit `<hash>`.
+The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. The work for this project starts after commit `93fdb14`.
 
 I used Claude Code with the rules in `.claude`. <How I used it, and what I checked myself.>
 
