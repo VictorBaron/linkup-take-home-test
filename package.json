@@ -1,0 +1,31 @@
+{
+  "name": "fullstack-starter",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm bootstrap && turbo dev",
+    "bootstrap": "node scripts/ensure-env.mjs && pnpm db:up && pnpm db:migrate",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:integration": "pnpm --filter api test:integration",
+    "lint": "biome check --error-on-warnings .",
+    "lint:fix": "biome check --write .",
+    "check": "pnpm lint && turbo typecheck test build",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:migration": "pnpm --filter api db:migration",
+    "db:reset": "docker compose down -v && pnpm db:up && pnpm db:migrate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "turbo": "^2.11.17",
+    "typescript": "^6.0.3"
+  }
+}
