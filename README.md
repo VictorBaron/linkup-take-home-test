@@ -1,4 +1,4 @@
-# <Project name>
+# News search engine
 
 <One sentence: what this application does.>
 

@@ -1,4 +1,4 @@
-# Fullstack starter
+# News search engine
 
 pnpm monorepo: a NestJS API, a React app, and the Zod contracts they share.
 
