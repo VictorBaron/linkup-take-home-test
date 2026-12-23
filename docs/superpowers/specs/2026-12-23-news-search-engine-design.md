@@ -72,7 +72,7 @@ The interface is in English. There are two routes: `/` and `/search`. Clicking a
 - Filters: language (All, English, Français), period (24 hours, 7 days, all), outlet.
 - Query, sort and filters live in the URL.
 - Matched words are highlighted in titles and excerpts.
-- When only some words match, a line above the results says so.
+- When only some words match, the two cards are hidden: a partial match can be off topic, as "quantum computing breakthrough" showed on real news. A line says that no article has all the words, and the list is titled "Other news you might be interested in".
 - The empty state names the size of the index and suggests fewer words or cleared filters. While the first collection runs, it says so instead.
 
 ### Visual style
@@ -120,7 +120,8 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 
 1. Match articles containing every query word, using the search rules of each article's language.
 2. If none match, accept articles containing any word and report `matchMode: "any"`. This step is skipped when the query contains an exclusion (`-word`), which would otherwise match almost everything.
-3. Filters apply to both steps and to the two highlighted articles.
+3. A partial match highlights nothing.
+4. Filters apply to both steps and to the two highlighted articles.
 
 **Ranking**
 
@@ -161,7 +162,7 @@ Plain reads, for the outlet filter and the live index line.
 | `GET /v1/index-status` | `{ isCollecting, articleCount, sourceCount, lastCollectedAt }` |
 
 - Search parameters: `q` (1 to 200 characters), `sort=relevance|latest`, `language=en|fr`, `since=24h|7d`, `source`, `cursor`.
-- `highlights` is `{ mostRelevant, latest }` on the first page sorted by relevance when there are results, otherwise `null`.
+- `highlights` is `{ mostRelevant, latest }` on the first page sorted by relevance when articles have all the words, otherwise `null`.
 - Highlighted words are returned as segments, `[{ text, isMatch }]`, never as HTML. Feed content cannot inject markup.
 - An invalid parameter or cursor returns 400. A query made only of stop words, such as "the", returns 200 with no results.
 
@@ -209,7 +210,9 @@ Moving collection to a worker, or changing the search engine, replaces an adapte
 
 ## With more time
 
-Online demo, full grouping by event, full-text articles, cross-language search, typo tolerance, a separate collection worker.
+Semantic search: compare the meaning of the query and of the articles with embeddings (pgvector), so that "Other news you might be interested in" shows close subjects instead of shared words. A language model could then answer from those articles (RAG).
+
+Also: online demo, full grouping by event, full-text articles, cross-language search, typo tolerance, a separate collection worker.
 
 ## Left to the builder
 

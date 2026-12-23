@@ -36,7 +36,10 @@ export interface SearchResult {
   matchMode: 'all' | 'any';
   total: number;
   hasMore: boolean;
-  /** Only when sorting by relevance. Highlighted articles are never in `articles`. */
+  /**
+   * Only when sorting by relevance and when articles have all the words: a partial match can be off topic.
+   * Highlighted articles are never in `articles`.
+   */
   highlights: Highlights | null;
   articles: FoundArticle[];
 }

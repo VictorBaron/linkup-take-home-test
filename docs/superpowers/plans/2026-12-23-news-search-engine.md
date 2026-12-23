@@ -391,7 +391,7 @@ renderWithProviders(element, { route?: string })           // adds a MemoryRoute
 | should show one card when both highlights are the same article | one card carrying both labels |
 | should open the publisher in a new tab | link has `target="_blank"` and `rel` containing `noopener` |
 | should mark the matched words | `<mark>` contains "Nvidia" |
-| should say when only some words matched | "No article has all your words. Showing articles with some of them." |
+| should offer other news when only some words matched | "No article has all your words."; list titled "Other news you might be interested in"; no highlight card |
 | should search again when a new query is submitted | the request carries the new `q`; the field keeps it |
 | should not search when the field is blank | no request |
 | should show a loading state, then an error with retry | `status`, then `alert`; Retry loads results; the query stays |

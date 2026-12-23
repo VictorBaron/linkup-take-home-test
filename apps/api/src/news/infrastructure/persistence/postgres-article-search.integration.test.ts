@@ -62,6 +62,16 @@ describe('PostgresArticleSearch', () => {
       expect(result).toMatchObject({ matchMode: 'any', total: 1 });
     });
 
+    it('should list the articles without highlights when they only have some words', async () => {
+      await given({ title: 'Nvidia rises' }, { title: 'Nvidia falls' });
+
+      const result = await search({ query: 'nvidia zebra' });
+
+      expect(result.highlights).toBeNull();
+      expect(result.total).toBe(2);
+      expect(result.articles.map(titleOf).toSorted()).toEqual(['Nvidia falls', 'Nvidia rises']);
+    });
+
     it('should require every word when an article has them all', async () => {
       await given({ title: 'Nvidia rises' }, { title: 'Nvidia meets a zebra' });
 

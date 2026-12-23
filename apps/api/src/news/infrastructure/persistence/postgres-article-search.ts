@@ -112,7 +112,8 @@ export class PostgresArticleSearch implements ArticleSearch {
   async search(criteria: SearchCriteria): Promise<SearchResult> {
     const { search, summary } = await this.findMatches(criteria);
     const isByRelevance = criteria.sort === 'relevance';
-    const highlightIds = isByRelevance ? [summary.mostRelevantId, summary.latestId].filter((id) => id !== null) : [];
+    const canHighlight = isByRelevance && search.matchMode === 'all';
+    const highlightIds = canHighlight ? [summary.mostRelevantId, summary.latestId].filter((id) => id !== null) : [];
 
     const pageIds = await this.findPageIds({ search, excludedIds: highlightIds });
     const found = await this.loadArticles({ search, ids: [...highlightIds, ...pageIds] });
