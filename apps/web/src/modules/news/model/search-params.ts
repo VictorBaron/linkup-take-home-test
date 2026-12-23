@@ -19,6 +19,10 @@ const urlSchema = z.object({
   source: searchNewsQuerySchema.shape.source.catch(undefined),
 });
 
+export const hasFilters = ({ language, since, source }: SearchParams): boolean => Boolean(language || since || source);
+
+export const withoutFilters = ({ q, sort }: SearchParams): SearchParams => ({ q, sort });
+
 export const parseSearchParams = (params: URLSearchParams): SearchParams => urlSchema.parse(Object.fromEntries(params));
 
 export const toQueryString = ({ q, sort, language, since, source }: SearchParams): string => {

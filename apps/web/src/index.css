@@ -37,3 +37,9 @@
     linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
   background-size: 1.5rem 1.5rem;
 }
+
+@utility select-arrow {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23242424'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.875rem center;
+  background-repeat: no-repeat;
+}

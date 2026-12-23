@@ -56,17 +56,21 @@ The interface is in English. There are two routes: `/` and `/search`. Clicking a
 ### Results
 
 ```
+ Sort: ■ Relevance □ Latest            Language  Period  Outlet
+ ─────────────────────────────────────────────────────────────────
+ 42 articles
 ┌─ MOST RELEVANT ──────────────┐ ┌─ LATEST ─────────────────────┐
 │ Large serif title            │ │ Large serif title            │
 │ Excerpt…                     │ │ Excerpt…                     │
 │ The Guardian · 9 h ago       │ │ France 24 · 12 min ago       │
 └──────────────────────────────┘ └──────────────────────────────┘
- 42 articles   Sort: ■ Relevance □ Latest   Language  Period  Outlet
+ More results
  ─────────────────────────────────────────────────────────────────
  Title · excerpt · outlet · age
                           [ Load more ]
 ```
 
+- Sort and filters sit above the cards because they apply to them too, and stay in place when the cards disappear.
 - The two cards appear only when sorting by relevance. If both would be the same article, one wide card carries both labels.
 - A highlighted article is not repeated in the list, on any page. The total includes it.
 - Filters: language (All, English, Français), period (24 hours, 7 days, all), outlet.

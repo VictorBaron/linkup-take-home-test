@@ -10,7 +10,7 @@ export function ArticleImage({ url }: { url: string | null }) {
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
-      className="size-full bg-paper object-cover"
+      className="size-full bg-paper object-[50%_20%] object-cover"
       onError={() => setIsBroken(true)}
     />
   );

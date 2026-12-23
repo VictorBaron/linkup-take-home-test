@@ -1,7 +1,7 @@
 import type { IndexStatusDto } from '@repo/contracts';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { SearchParams } from '../model/search-params';
-import { fetchIndexStatus, searchNews } from './news.api';
+import { fetchIndexStatus, fetchSources, searchNews } from './news.api';
 
 const FILLING_POLL_MS = 2_000;
 const IDLE_POLL_MS = 60_000;
@@ -18,6 +18,8 @@ export const useIndexStatus = () =>
     refetchInterval: ({ state }) => pollInterval(state.data),
   });
 
+export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: fetchSources, staleTime: Infinity });
+
 interface SearchNewsOptions {
   params: SearchParams;
   isIndexEmpty: boolean;
@@ -25,7 +27,7 @@ interface SearchNewsOptions {
 
 export const useSearchNews = ({ params, isIndexEmpty }: SearchNewsOptions) =>
   useInfiniteQuery({
-    queryKey: ['search', params],
+    queryKey: ['search', params] as const,
     queryFn: ({ pageParam }) => searchNews({ params, cursor: pageParam }),
     initialPageParam: FIRST_PAGE,
     getNextPageParam: ({ nextCursor }) => nextCursor,
@@ -33,4 +35,6 @@ export const useSearchNews = ({ params, isIndexEmpty }: SearchNewsOptions) =>
     // An empty answer is never kept: it may come from an index that was still filling.
     staleTime: ({ state }) => (state.data?.pages[0]?.total ? SEARCH_FRESH_MS : 0),
     refetchOnWindowFocus: false,
+    // Refining a search keeps the current results on screen until the new ones arrive.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1].q === params.q ? previous : undefined),
   });

@@ -201,4 +201,130 @@ describe('SearchPage', () => {
     expect(await screen.findByText('42 articles')).toBeVisible();
     expect(currentUrl()).toBe('/search?q=nvidia+chips');
   });
+
+  describe('sorting and filtering', () => {
+    const sortOption = (name: string) => screen.getByRole('radio', { name });
+    const filter = (name: string) => screen.getByRole('combobox', { name });
+
+    it('should sort by latest when chosen', async () => {
+      const requests = givenSearch((query) =>
+        query.get('sort') === 'latest' ? aSearchResponse({ total: 30, highlights: null }) : aSearchResponse(),
+      );
+      const { currentUrl } = renderApp({ route: '/search?q=nvidia' });
+      await screen.findByText('42 articles');
+      expect(sortOption('Relevance')).toBeChecked();
+
+      await userEvent.click(sortOption('Latest'));
+
+      expect(await screen.findByText('30 articles')).toBeVisible();
+      expect(screen.queryByRole('article')).not.toBeInTheDocument();
+      expect(sortOption('Latest')).toBeChecked();
+      expect(requests.at(-1)?.get('sort')).toBe('latest');
+      expect(currentUrl()).toBe('/search?q=nvidia&sort=latest');
+    });
+
+    it.each([
+      ['Language', 'Français', 'language', 'fr'],
+      ['Period', 'Last 24 hours', 'since', '24h'],
+      ['Outlet', 'BBC', 'source', 'bbc'],
+    ])('should filter by %s when %s is chosen', async (name, option, parameter, value) => {
+      const requests = givenSearch((query) => aSearchResponse({ total: query.has(parameter) ? 7 : 42 }));
+      const { currentUrl } = renderApp({ route: '/search?q=nvidia' });
+      await screen.findByText('42 articles');
+      await screen.findByRole('option', { name: option });
+
+      await userEvent.selectOptions(filter(name), option);
+
+      expect(await screen.findByText('7 articles')).toBeVisible();
+      expect(requests.at(-1)?.get(parameter)).toBe(value);
+      expect(currentUrl()).toBe(`/search?q=nvidia&${parameter}=${value}`);
+    });
+
+    it('should restore the controls when the page is opened from a URL', async () => {
+      givenSearch(() => aSearchResponse());
+
+      renderApp({ route: '/search?q=nvidia&since=7d&language=fr&source=bbc&sort=latest' });
+
+      expect(await screen.findByRole('option', { name: 'BBC' })).toBeInTheDocument();
+      expect(filter('Outlet')).toHaveValue('bbc');
+      expect(filter('Period')).toHaveValue('7d');
+      expect(filter('Language')).toHaveValue('fr');
+      expect(sortOption('Latest')).toBeChecked();
+    });
+
+    it('should keep the filters when a new query is submitted', async () => {
+      givenSearch(() => aSearchResponse());
+      const { currentUrl } = renderApp({ route: '/search?q=nvidia&language=fr' });
+      await screen.findByText('42 articles');
+
+      await submitQuery('climat');
+
+      expect(currentUrl()).toBe('/search?q=climat&language=fr');
+    });
+
+    it('should clear only the filters when they leave nothing', async () => {
+      givenSearch((query) => (query.has('language') ? NO_RESULT : aSearchResponse()));
+      const { currentUrl } = renderApp({ route: '/search?q=nvidia&sort=latest&language=fr&since=24h' });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+
+      expect(await screen.findByText('42 articles')).toBeVisible();
+      expect(currentUrl()).toBe('/search?q=nvidia&sort=latest');
+    });
+
+    it('should not offer to clear filters when there are none', async () => {
+      givenSearch(() => NO_RESULT);
+
+      renderApp({ route: '/search?q=zebra' });
+
+      expect(await screen.findByRole('heading', { name: 'Nothing found for “zebra”' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    });
+
+    it('should still search when the outlets fail to load', async () => {
+      server.use(http.get('*/v1/sources', () => HttpResponse.json(null, { status: 500 })));
+      givenSearch(() => aSearchResponse());
+
+      renderApp({ route: '/search?q=nvidia' });
+
+      expect(await screen.findByText('42 articles')).toBeVisible();
+      expect(filter('Outlet')).toBeDisabled();
+    });
+  });
+
+  describe('loading more', () => {
+    const FIRST = aSearchResponse({ articles: [aFoundArticle({ title: 'On page one' })], nextCursor: 'page+two' });
+    const SECOND = aSearchResponse({ highlights: null, articles: [aFoundArticle({ title: 'On page two' })] });
+
+    it('should append the next articles until the end', async () => {
+      const requests = givenSearch((query) => (query.has('cursor') ? SECOND : FIRST));
+      renderApp({ route: '/search?q=nvidia' });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+
+      expect(await screen.findByRole('link', { name: 'On page two' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'On page one' })).toBeVisible();
+      expect(screen.getByRole('article', { name: 'Most relevant' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+      expect(requests.at(-1)?.get('cursor')).toBe('page+two');
+    });
+
+    it('should keep the articles when the next ones fail, then load them on retry', async () => {
+      let isDown = true;
+      givenSearch((query) => {
+        if (!query.has('cursor')) return FIRST;
+        return isDown ? null : SECOND;
+      });
+      renderApp({ route: '/search?q=nvidia' });
+      await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('More articles could not be loaded');
+      expect(screen.getByRole('link', { name: 'On page one' })).toBeVisible();
+
+      isDown = false;
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(await screen.findByRole('link', { name: 'On page two' })).toBeVisible();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
 });
