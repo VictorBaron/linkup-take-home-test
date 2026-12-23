@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { TasksPage } from '@/pages/TasksPage';
+import { HomePage } from '@/pages/HomePage';
 
 const queryClient = new QueryClient();
 
-const router = createBrowserRouter([{ path: '/', element: <TasksPage /> }]);
+const router = createBrowserRouter([{ path: '/', element: <HomePage /> }]);
 
 export function App() {
   return (

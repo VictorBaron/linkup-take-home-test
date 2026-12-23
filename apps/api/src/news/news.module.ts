@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { CollectNews } from './application/collect-news.use-case';
+import { GetIndexStatus } from './application/get-index-status.use-case';
+import { ListSources } from './application/list-sources.use-case';
+import { ArticleRepository } from './domain/article.repository';
+import { CollectionRunRepository } from './domain/collection-run.repository';
+import { FeedReader } from './domain/feed-reader';
+import { SourceCatalogue } from './domain/source-catalogue';
+import { newsCatalogue } from './infrastructure/catalogue/news-catalogue';
+import { RssFeedReader } from './infrastructure/feeds/rss-feed-reader';
+import { NewsController } from './infrastructure/http/news.controller';
+import { PrismaArticleRepository } from './infrastructure/persistence/prisma-article.repository';
+import { PrismaCollectionRunRepository } from './infrastructure/persistence/prisma-collection-run.repository';
+import { CollectionScheduler } from './infrastructure/scheduling/collection.scheduler';
+
+const FEED_LIMITS = { timeoutMs: 10_000, maxBytes: 5_000_000 };
+
+@Module({
+  controllers: [NewsController],
+  providers: [
+    CollectNews,
+    GetIndexStatus,
+    ListSources,
+    CollectionScheduler,
+    { provide: SourceCatalogue, useValue: newsCatalogue },
+    { provide: FeedReader, useFactory: () => new RssFeedReader(FEED_LIMITS) },
+    { provide: ArticleRepository, useClass: PrismaArticleRepository },
+    { provide: CollectionRunRepository, useClass: PrismaCollectionRunRepository },
+  ],
+})
+export class NewsModule {}

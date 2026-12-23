@@ -1,2 +1,2 @@
 export * from './api-error.ts';
-export * from './tasks.ts';
+export * from './news.ts';

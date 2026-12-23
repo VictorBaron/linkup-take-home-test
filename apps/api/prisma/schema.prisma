@@ -9,12 +9,39 @@ datasource db {
   provider = "postgresql"
 }
 
-model Task {
-  id          String    @id @db.Uuid
-  title       String
-  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
-  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+model Article {
+  id           String                   @id @db.Uuid
+  url          String                   @unique
+  title        String
+  excerpt      String
+  imageUrl     String?                  @map("image_url")
+  language     String
+  sourceId     String                   @map("source_id")
+  publishedAt  DateTime                 @map("published_at") @db.Timestamptz(3)
+  collectedAt  DateTime                 @map("collected_at") @db.Timestamptz(3)
+  searchVector Unsupported("tsvector")? @map("search_vector")
+  topStory     TopStory?
 
-  @@index([createdAt])
-  @@map("tasks")
+  @@index([publishedAt])
+  @@index([searchVector], type: Gin)
+  @@map("articles")
+}
+
+model TopStory {
+  rank        Int     @id
+  articleId   String  @unique @map("article_id") @db.Uuid
+  sourceCount Int     @map("source_count")
+  article     Article @relation(fields: [articleId], references: [id])
+
+  @@map("top_stories")
+}
+
+model CollectionRun {
+  id              String   @id @db.Uuid
+  startedAt       DateTime @map("started_at") @db.Timestamptz(3)
+  finishedAt      DateTime @map("finished_at") @db.Timestamptz(3)
+  failedFeedCount Int      @map("failed_feed_count")
+
+  @@index([finishedAt])
+  @@map("collection_runs")
 }
