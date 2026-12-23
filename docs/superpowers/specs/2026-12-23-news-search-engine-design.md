@@ -1,6 +1,6 @@
 # News search engine: design
 
-Items marked **(proposed)** were filled in while writing. Victor has not decided them yet; approving this document approves them.
+Approved by Victor on 23 December 2026. Items marked **(proposed)** were suggested while writing and approved with the document.
 
 ## Intent
 
@@ -108,7 +108,8 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 - Internal: a scheduler calls it, no endpoint does.
 - Runs at startup if the last run is over 15 minutes old, then every 15 minutes. The age check prevents a development restart from hitting every feed again.
 - Never overlaps with itself inside the process. Several API instances would need a lock.
-- Feeds are read concurrently, 8 at a time, with a 10-second timeout and a 5 MB limit each **(proposed)**.
+- Feeds are read concurrently, 8 at a time, with a 10-second timeout each **(proposed)**.
+- A feed file over 5 MB is refused, to protect memory **(proposed)**. This covers the XML text only: we store the URL of an image, never download it, and the reader's browser loads it from the publisher.
 - A failing feed is logged and counted; the others continue.
 - An unusable item is skipped without losing its feed.
 - Articles are kept forever.
