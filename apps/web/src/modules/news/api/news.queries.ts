@@ -1,9 +1,12 @@
 import type { IndexStatusDto } from '@repo/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { fetchIndexStatus } from './news.api';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { SearchParams } from '../model/search-params';
+import { fetchIndexStatus, searchNews } from './news.api';
 
 const FILLING_POLL_MS = 2_000;
 const IDLE_POLL_MS = 60_000;
+const SEARCH_FRESH_MS = 60_000;
+const FIRST_PAGE = '';
 
 const pollInterval = (status: IndexStatusDto | undefined): number =>
   status && (status.isCollecting || status.articleCount === 0) ? FILLING_POLL_MS : IDLE_POLL_MS;
@@ -13,4 +16,21 @@ export const useIndexStatus = () =>
     queryKey: ['index-status'],
     queryFn: fetchIndexStatus,
     refetchInterval: ({ state }) => pollInterval(state.data),
+  });
+
+interface SearchNewsOptions {
+  params: SearchParams;
+  isIndexEmpty: boolean;
+}
+
+export const useSearchNews = ({ params, isIndexEmpty }: SearchNewsOptions) =>
+  useInfiniteQuery({
+    queryKey: ['search', params],
+    queryFn: ({ pageParam }) => searchNews({ params, cursor: pageParam }),
+    initialPageParam: FIRST_PAGE,
+    getNextPageParam: ({ nextCursor }) => nextCursor,
+    enabled: !isIndexEmpty,
+    // An empty answer is never kept: it may come from an index that was still filling.
+    staleTime: ({ state }) => (state.data?.pages[0]?.total ? SEARCH_FRESH_MS : 0),
+    refetchOnWindowFocus: false,
   });

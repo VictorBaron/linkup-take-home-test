@@ -1,0 +1,24 @@
+import { Navigate, useSearchParams } from 'react-router';
+import { parseSearchParams } from '@/modules/news/model/search-params';
+import { IndexStatusWidget } from '@/modules/news/widgets/IndexStatusWidget';
+import { SearchBarWidget } from '@/modules/news/widgets/SearchBarWidget';
+import { SearchResultsWidget } from '@/modules/news/widgets/SearchResultsWidget';
+import { PageLayout } from '@/shared/ui/PageLayout';
+
+export function SearchPage() {
+  const [urlParams] = useSearchParams();
+  const params = parseSearchParams(urlParams);
+
+  if (!params.q) return <Navigate to="/" replace />;
+  return (
+    <PageLayout title={`${params.q} · News search engine`} footer={<IndexStatusWidget />}>
+      <h1 className="sr-only">Results for “{params.q}”</h1>
+      <div className="border-line border-b px-4 py-6 sm:px-8">
+        <SearchBarWidget params={params} />
+      </div>
+      <div className="px-4 py-8 sm:px-8">
+        <SearchResultsWidget params={params} />
+      </div>
+    </PageLayout>
+  );
+}

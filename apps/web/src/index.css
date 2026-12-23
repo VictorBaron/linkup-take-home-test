@@ -1,1 +1,39 @@
 @import "tailwindcss";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/dm-mono/400.css";
+
+@theme {
+  --color-paper: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-ink: #242424;
+  --color-muted: #6b6b6b;
+  --color-line: #d2d2d2;
+  --color-sage: #7ca994;
+  --color-sage-pale: #dbe8e1;
+  --color-alert: #a63d2f;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+
+  mark {
+    @apply bg-sage-pale text-inherit;
+  }
+}
+
+@utility grid-pattern {
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+}

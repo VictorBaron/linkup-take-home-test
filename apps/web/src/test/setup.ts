@@ -9,3 +9,6 @@ afterEach(() => {
   server.resetHandlers();
 });
 afterAll(() => server.close());
+
+// jsdom does not scroll, and the router restores the scroll position after each navigation.
+window.scrollTo = () => {};
