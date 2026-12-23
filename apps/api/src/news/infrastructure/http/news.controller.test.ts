@@ -1,15 +1,18 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { searchNewsResponseSchema } from '@repo/contracts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../app.module';
 import { configureApp } from '../../../configure-app';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ArticleRepository } from '../../domain/article.repository';
+import { ArticleSearch } from '../../domain/article-search';
 import { CollectionRun } from '../../domain/collection-run';
 import { CollectionRunRepository } from '../../domain/collection-run.repository';
 import { anArticle } from '../../news.fixture';
 import { InMemoryArticleRepository } from '../persistence/in-memory-article.repository';
+import { InMemoryArticleSearch } from '../persistence/in-memory-article-search';
 import { InMemoryCollectionRunRepository } from '../persistence/in-memory-collection-run.repository';
 import { CollectionScheduler } from '../scheduling/collection.scheduler';
 
@@ -28,6 +31,8 @@ describe('News API', () => {
       .useValue({})
       .overrideProvider(ArticleRepository)
       .useValue(articles)
+      .overrideProvider(ArticleSearch)
+      .useValue(new InMemoryArticleSearch(articles))
       .overrideProvider(CollectionRunRepository)
       .useValue(runs)
       .compile();
@@ -69,6 +74,80 @@ describe('News API', () => {
 
       expect(response.status).toBe(500);
       expect(response.body).toEqual({ code: 'internal_error', message: 'Internal server error' });
+    });
+  });
+
+  describe('GET /v1/search', () => {
+    const givenArticles = (count: number) =>
+      articles.saveAll(Array.from({ length: count }, (_, index) => anArticle({ title: `Nvidia ${index}` })));
+
+    it('should return articles with their source and matched words', async () => {
+      await articles.saveAll([anArticle({ title: 'Nvidia rises', excerpt: 'Up.', sourceId: 'bbc' })]);
+
+      const response = await get('/v1/search?q=nvidia');
+
+      expect(response.status).toBe(200);
+      const body = searchNewsResponseSchema.parse(response.body);
+      expect(body).toMatchObject({ matchMode: 'all', total: 1, articles: [], nextCursor: null });
+      expect(body.highlights?.mostRelevant).toMatchObject({
+        title: 'Nvidia rises',
+        source: { id: 'bbc', name: 'BBC' },
+        publishedAt: '2026-01-01T10:00:00.000Z',
+        titleSegments: [
+          { text: 'Nvidia', isMatch: true },
+          { text: ' rises', isMatch: false },
+        ],
+      });
+    });
+
+    it('should return every article once when following the cursor', async () => {
+      await givenArticles(45);
+
+      const ids: string[] = [];
+      let cursor: string | null = '';
+      while (cursor !== null) {
+        const response = await get(`/v1/search?q=nvidia&sort=latest${cursor && `&cursor=${cursor}`}`);
+        const page = searchNewsResponseSchema.parse(response.body);
+        ids.push(...page.articles.map(({ id }) => id));
+        cursor = page.nextCursor;
+      }
+
+      expect(ids).toHaveLength(45);
+      expect(new Set(ids).size).toBe(45);
+    });
+
+    it('should apply the filters', async () => {
+      await articles.saveAll([
+        anArticle({ title: 'Nvidia', publishedAt: new Date() }),
+        anArticle({ title: 'Nvidia', sourceId: 'rfi', language: 'fr', publishedAt: new Date() }),
+        anArticle({ title: 'Nvidia', sourceId: 'rfi', language: 'fr' }),
+      ]);
+
+      const response = await get('/v1/search?q=nvidia&language=fr&source=rfi&since=7d');
+
+      expect(response.body.total).toBe(1);
+    });
+
+    const cursorWithOffset = (offset: number): string =>
+      Buffer.from(JSON.stringify({ asOf: '2026-01-01T10:00:00.000Z', offset })).toString('base64url');
+
+    it.each([
+      { case: 'the query is missing', query: '', field: 'q' },
+      { case: 'the query is blank', query: 'q=%20%20', field: 'q' },
+      { case: 'the query is too long', query: `q=${'a'.repeat(201)}`, field: 'q' },
+      { case: 'the query is repeated', query: 'q=a&q=b', field: 'q' },
+      { case: 'the query has a NUL character', query: 'q=a%00b', field: 'q' },
+      { case: 'the sort is unknown', query: 'q=a&sort=foo', field: 'sort' },
+      { case: 'the language is unknown', query: 'q=a&language=de', field: 'language' },
+      { case: 'the period is unknown', query: 'q=a&since=1y', field: 'since' },
+      { case: 'the source has a NUL character', query: 'q=a&source=%00', field: 'source' },
+      { case: 'the cursor is not one of ours', query: 'q=a&cursor=nope', field: 'cursor' },
+      { case: 'the cursor goes backwards', query: `q=a&cursor=${cursorWithOffset(-1)}`, field: 'cursor' },
+    ])('should answer 400 when $case', async ({ query, field }) => {
+      const response = await get(`/v1/search?${query}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ code: 'invalid_request', message: expect.stringContaining(field) });
     });
   });
 
