@@ -127,6 +127,12 @@ describe('PostgresArticleSearch', () => {
     });
   });
 
+  it('should still find an article that is many years old', async () => {
+    await given({ title: 'Nvidia is founded', publishedAt: new Date('1993-04-05T00:00:00.000Z') });
+
+    expect(allTitles(await search({}))).toEqual(['Nvidia is founded']);
+  });
+
   describe('highlights', () => {
     const givenOneOfEach = () =>
       given(

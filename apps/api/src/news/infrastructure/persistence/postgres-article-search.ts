@@ -17,6 +17,9 @@ const MATCH_START = '\uE000';
 const MATCH_END = '\uE001';
 const HEADLINE_OPTIONS = `HighlightAll=true, StartSel=${MATCH_START}, StopSel=${MATCH_END}`;
 
+// Beyond this age freshness is already at its floor, and PostgreSQL fails on powers that are too small.
+const MAX_HALF_LIVES = 100;
+
 type MatchMode = SearchResult['matchMode'];
 
 interface Search {
@@ -81,7 +84,7 @@ const scoredTable = (search: Search): Prisma.Sql => {
         text_score,
         text_score * (
           ${freshnessFloor}::float8
-          + (1 - ${freshnessFloor}::float8) * power(0.5::float8, age_hours / ${freshnessHalfLifeHours}::float8)
+          + (1 - ${freshnessFloor}::float8) * power(0.5::float8, least(age_hours / ${freshnessHalfLifeHours}::float8, ${MAX_HALF_LIVES}))
         ) AS relevance,
         text_score >= ${latestMinScoreRatio}::float8 * max(text_score) OVER () AS is_solid
       FROM matches
