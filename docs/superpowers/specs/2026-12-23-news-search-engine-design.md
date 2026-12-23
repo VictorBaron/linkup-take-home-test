@@ -106,7 +106,8 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 ### `CollectNews`
 
 - Internal: a scheduler calls it, no endpoint does.
-- Runs at startup if the last run is over 15 minutes old, then every 15 minutes. The age check prevents a development restart from hitting every feed again.
+- Checks every minute, and at startup, whether the last run is over 15 minutes old. A development restart therefore does not hit every feed again.
+- A run in which every feed fails is not recorded, so it is retried a minute later.
 - Never overlaps with itself inside the process. Several API instances would need a lock.
 - Feeds are read concurrently, 8 at a time, with a 10-second timeout each **(proposed)**.
 - A feed file over 5 MB is refused, to protect memory **(proposed)**. This covers the XML text only: we store the URL of an image, never download it, and the reader's browser loads it from the publisher.
@@ -139,12 +140,12 @@ relevance   = text score × freshness
 ### `ListTopStories`
 
 - Candidates are the articles of the last 24 hours.
-- Two titles are about the same subject when their shared words, weighted by rarity, give a cosine similarity of at least 0.2.
+- Two titles are about the same subject when their shared words, weighted by rarity, give a cosine similarity of at least 0.25.
 - Rank by number of outlets, then by date. Several feeds of one outlet count once.
-- Skip an article about a subject already picked.
+- Skip an article when it, or an article close to it, is already covered by a pick.
 - The ranking is a pure domain function. Its result is stored after each collection, not computed on each visit.
 
-A trial on 221 real articles surfaced true headlines and matched 68 articles across outlets. Known limits: one subject can still appear twice, and French and English titles rarely match, which favours the language with more feeds.
+A first trial on 221 articles used a threshold of 0.2 and compared picks directly. On 765 articles from the 40 feeds it repeated subjects, so both rules were tightened: 8 of the 9 stories were then distinct. This was tuned on a single day of news. Known limits: one subject can still appear twice, and French and English titles rarely match, which favours the language with more feeds.
 
 ### `ListSources` and `GetIndexStatus`
 
