@@ -150,7 +150,7 @@ relevance   = text score × freshness
 - Skip an article when it, or an article close to it, is already covered by a pick.
 - The ranking is a pure domain function. Its result is stored after each collection, not computed on each visit.
 
-A first trial on 221 articles used a threshold of 0.2 and compared picks directly. On 765 articles from the 40 feeds it repeated subjects, so both rules were tightened: 8 of the 9 stories were then distinct. This was tuned on a single day of news. Known limits: one subject can still appear twice, and French and English titles rarely match, which favours the language with more feeds.
+A first trial on 221 articles used a threshold of 0.2 and compared picks directly. On 765 articles from the 40 feeds it repeated subjects, so both rules were tightened: 8 of the 9 stories were then distinct. This was tuned on a single day of news, then checked on four periods of 24 hours from 23 to 25 December 2026: the main events came out each time. Known limits: one subject can still appear twice, and French and English titles rarely match, which favours the language with more feeds.
 
 ### `ListSources` and `GetIndexStatus`
 

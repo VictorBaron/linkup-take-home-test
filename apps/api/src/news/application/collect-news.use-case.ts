@@ -6,8 +6,11 @@ import { CollectionRun } from '../domain/collection-run';
 import { CollectionRunRepository } from '../domain/collection-run.repository';
 import { type FeedItem, FeedReader } from '../domain/feed-reader';
 import { type Feed, SourceCatalogue } from '../domain/source-catalogue';
+import { rankTopStories } from '../domain/top-stories';
+import { TopStoryRepository } from '../domain/top-story.repository';
 
 const FEEDS_READ_AT_ONCE = 8;
+const TOP_STORIES_PERIOD_MS = 24 * 3_600_000;
 
 interface FeedReading {
   feed: Feed;
@@ -31,6 +34,7 @@ export class CollectNews {
     private readonly feedReader: FeedReader,
     private readonly articles: ArticleRepository,
     private readonly runs: CollectionRunRepository,
+    private readonly topStories: TopStoryRepository,
   ) {}
 
   get isCollecting(): boolean {
@@ -59,8 +63,14 @@ export class CollectNews {
     if (readings.length === 0) return;
 
     await this.articles.saveAll(toArticles(readings));
+    await this.updateTopStories();
     const failedFeedCount = feeds.length - readings.length;
     await this.runs.save(CollectionRun.finish({ startedAt, finishedAt: new Date(), failedFeedCount }));
+  }
+
+  private async updateTopStories(): Promise<void> {
+    const recent = await this.articles.findPublishedSince(new Date(Date.now() - TOP_STORIES_PERIOD_MS));
+    await this.topStories.replaceAll(rankTopStories(recent));
   }
 
   private async readFeeds(feeds: Feed[]): Promise<FeedReading[]> {

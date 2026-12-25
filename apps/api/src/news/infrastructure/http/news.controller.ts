@@ -5,9 +5,11 @@ import {
   type SearchNewsResponse,
   type SourceDto,
   searchNewsQuerySchema,
+  type TopStoryDto,
 } from '@repo/contracts';
 import { GetIndexStatus } from '../../application/get-index-status.use-case';
 import { ListSources } from '../../application/list-sources.use-case';
+import { ListTopStories } from '../../application/list-top-stories.use-case';
 import { SearchNews } from '../../application/search-news.use-case';
 import { NewsPresenter } from './news.presenter';
 import { decodeCursor } from './search-cursor';
@@ -18,6 +20,7 @@ export class NewsController {
     private readonly searchNews: SearchNews,
     private readonly getIndexStatus: GetIndexStatus,
     private readonly listSources: ListSources,
+    private readonly listTopStories: ListTopStories,
     private readonly presenter: NewsPresenter,
   ) {}
 
@@ -31,6 +34,11 @@ export class NewsController {
       position: cursor === undefined ? undefined : decodeCursor(cursor),
     });
     return this.presenter.toSearchNewsResponse(page);
+  }
+
+  @Get('top-stories')
+  async topStories(): Promise<TopStoryDto[]> {
+    return this.presenter.toTopStoryDtos(await this.listTopStories.execute());
   }
 
   @Get('index-status')

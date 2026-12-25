@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { ArticleDto, FoundArticleDto, IndexStatusDto, SearchNewsResponse } from '@repo/contracts';
+import type { ArticleDto, FoundArticleDto, IndexStatusDto, SearchNewsResponse, TopStoryDto } from '@repo/contracts';
 import type { IndexStatus } from '../../application/get-index-status.use-case';
 import type { SearchPage } from '../../application/search-news.use-case';
 import type { Article } from '../../domain/article';
 import type { FoundArticle } from '../../domain/article-search';
 import { SourceCatalogue } from '../../domain/source-catalogue';
+import type { TopStory } from '../../domain/top-stories';
 import { encodeCursor } from './search-cursor';
 
 @Injectable()
@@ -25,6 +26,10 @@ export class NewsPresenter {
       articles: articles.map((article) => this.toFoundArticleDto(article)),
       nextCursor: nextPosition && encodeCursor(nextPosition),
     };
+  }
+
+  toTopStoryDtos(stories: TopStory[]): TopStoryDto[] {
+    return stories.map(({ article, sourceCount }) => ({ article: this.toArticleDto(article), sourceCount }));
   }
 
   private toFoundArticleDto({ article, title, excerpt }: FoundArticle): FoundArticleDto {

@@ -4,6 +4,7 @@ import { SourceCatalogue } from '../domain/source-catalogue';
 import { InMemoryFeedReader } from '../infrastructure/feeds/in-memory-feed-reader';
 import { InMemoryArticleRepository } from '../infrastructure/persistence/in-memory-article.repository';
 import { InMemoryCollectionRunRepository } from '../infrastructure/persistence/in-memory-collection-run.repository';
+import { InMemoryTopStoryRepository } from '../infrastructure/persistence/in-memory-top-story.repository';
 import { aFeed, aFeedItem } from '../news.fixture';
 import { CollectNews } from './collect-news.use-case';
 
@@ -16,14 +17,16 @@ describe('CollectNews', () => {
   let reader: InMemoryFeedReader;
   let articles: InMemoryArticleRepository;
   let runs: InMemoryCollectionRunRepository;
+  let topStories: InMemoryTopStoryRepository;
   let collectNews: CollectNews;
 
   beforeEach(() => {
     reader = new InMemoryFeedReader();
     articles = new InMemoryArticleRepository();
     runs = new InMemoryCollectionRunRepository();
+    topStories = new InMemoryTopStoryRepository();
     const catalogue = new SourceCatalogue({ sources: [], feeds: [BBC, RFI] });
-    collectNews = new CollectNews(catalogue, reader, articles, runs);
+    collectNews = new CollectNews(catalogue, reader, articles, runs, topStories);
     reader.givenItems(BBC, [aFeedItem({ url: 'https://bbc.test/1', title: 'English' })]);
     reader.givenItems(RFI, [aFeedItem({ url: 'https://rfi.test/1', title: 'French' })]);
   });
@@ -64,6 +67,24 @@ describe('CollectNews', () => {
     await collectNews.execute();
 
     expect(savedTitles()).toEqual(['Valid', 'French']);
+  });
+
+  it('should rank the stories of the last 24 hours after a collection', async () => {
+    const hoursAgo = (hours: number): Date => minutesAgo(hours * 60);
+    reader.givenItems(BBC, [
+      aFeedItem({ url: 'https://bbc.test/1', title: 'Earthquake strikes Tokyo', publishedAt: hoursAgo(23) }),
+      aFeedItem({ url: 'https://bbc.test/2', title: 'Football final tonight', publishedAt: hoursAgo(25) }),
+    ]);
+    reader.givenItems(RFI, [
+      aFeedItem({ url: 'https://rfi.test/1', title: 'Earthquake strikes Tokyo', publishedAt: hoursAgo(1) }),
+    ]);
+
+    await collectNews.execute();
+
+    const stories = await topStories.findAll();
+    expect(stories.map(({ article, sourceCount }) => [article.toSnapshot().url, sourceCount])).toEqual([
+      ['https://rfi.test/1', 2],
+    ]);
   });
 
   it('should do nothing when the last run is recent', async () => {

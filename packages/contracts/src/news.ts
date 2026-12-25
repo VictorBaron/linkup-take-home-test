@@ -35,6 +35,13 @@ export const articleSchema = z.object({
   publishedAt: z.iso.datetime(),
 });
 
+export const topStorySchema = z.object({
+  article: articleSchema,
+  sourceCount: z.int().positive(),
+});
+
+export const topStoryListSchema = z.array(topStorySchema);
+
 export const textSegmentSchema = z.object({
   text: z.string(),
   isMatch: z.boolean(),
@@ -71,6 +78,7 @@ export type SearchPeriod = z.infer<typeof searchPeriodSchema>;
 export type SourceDto = z.infer<typeof sourceSchema>;
 export type IndexStatusDto = z.infer<typeof indexStatusSchema>;
 export type ArticleDto = z.infer<typeof articleSchema>;
+export type TopStoryDto = z.infer<typeof topStorySchema>;
 export type TextSegmentDto = z.infer<typeof textSegmentSchema>;
 export type FoundArticleDto = z.infer<typeof foundArticleSchema>;
 export type SearchNewsQuery = z.infer<typeof searchNewsQuerySchema>;

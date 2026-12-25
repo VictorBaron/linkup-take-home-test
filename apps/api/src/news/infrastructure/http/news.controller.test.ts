@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { searchNewsResponseSchema } from '@repo/contracts';
+import { searchNewsResponseSchema, topStoryListSchema } from '@repo/contracts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../app.module';
@@ -10,20 +10,24 @@ import { ArticleRepository } from '../../domain/article.repository';
 import { ArticleSearch } from '../../domain/article-search';
 import { CollectionRun } from '../../domain/collection-run';
 import { CollectionRunRepository } from '../../domain/collection-run.repository';
+import { TopStoryRepository } from '../../domain/top-story.repository';
 import { anArticle } from '../../news.fixture';
 import { InMemoryArticleRepository } from '../persistence/in-memory-article.repository';
 import { InMemoryArticleSearch } from '../persistence/in-memory-article-search';
 import { InMemoryCollectionRunRepository } from '../persistence/in-memory-collection-run.repository';
+import { InMemoryTopStoryRepository } from '../persistence/in-memory-top-story.repository';
 import { CollectionScheduler } from '../scheduling/collection.scheduler';
 
 describe('News API', () => {
   let app: INestApplication;
   let articles: InMemoryArticleRepository;
   let runs: InMemoryCollectionRunRepository;
+  let topStories: InMemoryTopStoryRepository;
 
   beforeEach(async () => {
     articles = new InMemoryArticleRepository();
     runs = new InMemoryCollectionRunRepository();
+    topStories = new InMemoryTopStoryRepository();
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({})
@@ -35,6 +39,8 @@ describe('News API', () => {
       .useValue(new InMemoryArticleSearch(articles))
       .overrideProvider(CollectionRunRepository)
       .useValue(runs)
+      .overrideProvider(TopStoryRepository)
+      .useValue(topStories)
       .compile();
     app = configureApp(module.createNestApplication({ logger: false }));
     await app.init();
@@ -148,6 +154,26 @@ describe('News API', () => {
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ code: 'invalid_request', message: expect.stringContaining(field) });
+    });
+  });
+
+  describe('GET /v1/top-stories', () => {
+    it('should return the stories with their source', async () => {
+      await topStories.replaceAll([{ article: anArticle({ title: 'Nvidia rises' }), sourceCount: 5 }]);
+
+      const response = await get('/v1/top-stories');
+
+      expect(response.status).toBe(200);
+      expect(topStoryListSchema.parse(response.body)).toMatchObject([
+        { article: { title: 'Nvidia rises', source: { id: 'bbc', name: 'BBC' } }, sourceCount: 5 },
+      ]);
+    });
+
+    it('should return no story before the first collection', async () => {
+      const response = await get('/v1/top-stories');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
     });
   });
 
