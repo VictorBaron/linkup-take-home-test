@@ -1,22 +1,37 @@
-import type { FoundArticleDto, SearchNewsResponse } from '@repo/contracts';
+import type { ArticleDto, FoundArticleDto, SearchNewsResponse, TopStoryDto } from '@repo/contracts';
 
-export const aFoundArticle = (overrides: Partial<FoundArticleDto> = {}): FoundArticleDto => {
-  const { title = 'Nvidia unveils a new chip', excerpt = 'The company expects strong demand.' } = overrides;
+export const anArticle = (overrides: Partial<ArticleDto> = {}): ArticleDto => {
   const id = overrides.id ?? crypto.randomUUID();
   return {
     id,
     url: `https://www.bbc.co.uk/news/${id}`,
-    title,
-    excerpt,
+    title: 'Nvidia unveils a new chip',
+    excerpt: 'The company expects strong demand.',
     imageUrl: null,
     language: 'en',
     source: { id: 'bbc', name: 'BBC' },
     publishedAt: new Date(Date.now() - 9 * 3_600_000).toISOString(),
-    titleSegments: [{ text: title, isMatch: false }],
-    excerptSegments: [{ text: excerpt, isMatch: false }],
     ...overrides,
   };
 };
+
+export const aFoundArticle = (overrides: Partial<FoundArticleDto> = {}): FoundArticleDto => {
+  const article = anArticle(overrides);
+  return {
+    ...article,
+    titleSegments: [{ text: article.title, isMatch: false }],
+    excerptSegments: [{ text: article.excerpt, isMatch: false }],
+    ...overrides,
+  };
+};
+
+export const aTopStory = ({
+  sourceCount = 1,
+  ...article
+}: Partial<ArticleDto> & { sourceCount?: number }): TopStoryDto => ({
+  article: anArticle(article),
+  sourceCount,
+});
 
 export const aSearchResponse = (overrides: Partial<SearchNewsResponse> = {}): SearchNewsResponse => ({
   matchMode: 'all',

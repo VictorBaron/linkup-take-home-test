@@ -43,3 +43,15 @@
   background-position: right 0.875rem center;
   background-repeat: no-repeat;
 }
+
+/* The lines fade towards the centre, where the headline must stay easy to read. */
+@utility hero-grid {
+  background-image:
+    radial-gradient(closest-side, var(--color-paper) 55%, transparent),
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    4rem 4rem,
+    4rem 4rem;
+}

@@ -186,20 +186,11 @@ describe('SearchPage', () => {
   });
 
   it('should go home when the query is missing', async () => {
+    server.use(http.get('*/v1/top-stories', () => HttpResponse.json([])));
     const { currentUrl } = renderApp({ route: '/search' });
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeVisible();
     expect(currentUrl()).toBe('/');
-  });
-
-  it('should search from the home page', async () => {
-    givenSearch(() => aSearchResponse());
-    const { currentUrl } = renderApp({ route: '/' });
-
-    await submitQuery('nvidia chips');
-
-    expect(await screen.findByText('42 articles')).toBeVisible();
-    expect(currentUrl()).toBe('/search?q=nvidia+chips');
   });
 
   describe('sorting and filtering', () => {

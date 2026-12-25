@@ -1,8 +1,7 @@
-import type { FoundArticleDto } from '@repo/contracts';
-import { HighlightedText } from './HighlightedText';
+import type { PropsWithChildren } from 'react';
 
 /** Its click area covers the closest positioned parent, so that a whole card opens the article. */
-export function ArticleLink({ article: { url, titleSegments } }: { article: FoundArticleDto }) {
+export function ArticleLink({ url, children }: PropsWithChildren<{ url: string }>) {
   return (
     <a
       href={url}
@@ -10,7 +9,7 @@ export function ArticleLink({ article: { url, titleSegments } }: { article: Foun
       rel="noopener noreferrer"
       className="decoration-1 decoration-sage underline-offset-4 after:absolute after:inset-0 group-hover:underline"
     >
-      <HighlightedText segments={titleSegments} />
+      {children}
     </a>
   );
 }

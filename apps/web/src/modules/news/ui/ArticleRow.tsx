@@ -9,7 +9,9 @@ export function ArticleRow({ article }: { article: FoundArticleDto }) {
     <li className="group relative flex gap-4 border-line border-b py-5 sm:gap-6">
       <div lang={article.language} className="flex min-w-0 flex-1 flex-col gap-2">
         <h3 className="wrap-anywhere font-serif text-xl leading-snug">
-          <ArticleLink article={article} />
+          <ArticleLink url={article.url}>
+            <HighlightedText segments={article.titleSegments} />
+          </ArticleLink>
         </h3>
         <p className="wrap-anywhere line-clamp-2 text-muted text-sm">
           <HighlightedText segments={article.excerptSegments} />

@@ -27,7 +27,9 @@ export function HighlightCard({ label, article }: HighlightCardProps) {
         </div>
         <div lang={article.language} className="flex flex-1 flex-col gap-3 p-5">
           <h3 className="wrap-anywhere font-serif text-2xl leading-tight sm:text-3xl">
-            <ArticleLink article={article} />
+            <ArticleLink url={article.url}>
+              <HighlightedText segments={article.titleSegments} />
+            </ArticleLink>
           </h3>
           <p className="wrap-anywhere mb-2 line-clamp-3 text-muted">
             <HighlightedText segments={article.excerptSegments} />

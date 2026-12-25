@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 interface PageLayoutProps extends PropsWithChildren {
   title: string;
-  footer: ReactNode;
+  footer?: ReactNode;
 }
 
 export function PageLayout({ title, footer, children }: PageLayoutProps) {
@@ -17,7 +17,9 @@ export function PageLayout({ title, footer, children }: PageLayoutProps) {
         </Link>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-line border-t px-4 py-4 font-mono text-muted text-xs sm:px-8">{footer}</footer>
+      {footer && (
+        <footer className="border-line border-t px-4 py-4 font-mono text-muted text-xs sm:px-8">{footer}</footer>
+      )}
     </div>
   );
 }
