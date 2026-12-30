@@ -5,6 +5,7 @@ import { ArticleRepository } from '../domain/article.repository';
 import { CollectionRun } from '../domain/collection-run';
 import { CollectionRunRepository } from '../domain/collection-run.repository';
 import { type FeedItem, FeedReader } from '../domain/feed-reader';
+import { estimateMissingDates } from '../domain/publication-dates';
 import { type Feed, LANGUAGES, SourceCatalogue } from '../domain/source-catalogue';
 import { rankTopStories } from '../domain/top-stories';
 import { TopStoryRepository } from '../domain/top-story.repository';
@@ -20,7 +21,9 @@ interface FeedReading {
 const toArticles = (readings: FeedReading[]): Article[] => {
   const collectedAt = new Date();
   const articles = readings
-    .flatMap(({ feed, items }) => items.map((item) => Article.collect({ item, feed, collectedAt })))
+    .flatMap(({ feed, items }) =>
+      estimateMissingDates(items).map((item) => Article.collect({ item, feed, collectedAt })),
+    )
     .filter((article) => article !== null);
   return [...new Map(articles.map((article) => [article.toSnapshot().url, article])).values()];
 };

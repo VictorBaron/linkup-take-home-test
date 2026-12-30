@@ -69,6 +69,18 @@ describe('CollectNews', () => {
     expect(savedTitles()).toEqual(['Valid', 'French']);
   });
 
+  it('should not make an old article look new when its date is missing', async () => {
+    const lastWeek = minutesAgo(7 * 24 * 60);
+    reader.givenItems(BBC, [
+      aFeedItem({ url: 'https://bbc.test/1', publishedAt: null }),
+      aFeedItem({ url: 'https://bbc.test/2', publishedAt: lastWeek }),
+    ]);
+
+    await collectNews.execute();
+
+    expect(articles.all()[0]?.toSnapshot().publishedAt).toEqual(lastWeek);
+  });
+
   it('should rank the stories of the last 24 hours in each language after a collection', async () => {
     const hoursAgo = (hours: number): Date => minutesAgo(hours * 60);
     reader.givenItems(BBC, [

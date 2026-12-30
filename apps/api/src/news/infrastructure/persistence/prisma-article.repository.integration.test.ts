@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { testDatabaseUrl } from '../../../../test/database-urls';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
@@ -39,6 +40,28 @@ describe('PrismaArticleRepository', () => {
     ]);
 
     expect(await saved()).toEqual([{ ...first.toSnapshot(), ...changes }]);
+  });
+
+  it.each([
+    { reason: 'its date is impossible', broken: { publishedAt: new Date('0000-06-01T00:00:00.000Z') } },
+    { reason: 'its text is not valid', broken: { title: 'Half an emoji \ud83d' } },
+    {
+      reason: 'its url is too long',
+      broken: { url: `https://a.test/${Array.from({ length: 500 }, () => randomUUID()).join('')}` },
+    },
+  ])('should save the other articles when one is refused because $reason', async ({ broken }) => {
+    const valid = Array.from({ length: 5 }, (_, index) => anArticle({ title: `Valid ${index}` }));
+
+    await repository.saveAll([...valid.slice(0, 2), anArticle(broken), ...valid.slice(2), anArticle(broken)]);
+
+    const titles = (await saved()).map(({ title }) => title);
+    expect(titles.toSorted()).toEqual(['Valid 0', 'Valid 1', 'Valid 2', 'Valid 3', 'Valid 4']);
+  });
+
+  it('should fail when the database cannot be reached', async () => {
+    const unreachable = new PrismaService({ databaseUrl: 'postgresql://app:app@127.0.0.1:1/news' });
+
+    await expect(new PrismaArticleRepository(unreachable).saveAll([anArticle(), anArticle()])).rejects.toThrow();
   });
 
   it('should accept an empty list', async () => {

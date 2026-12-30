@@ -50,11 +50,16 @@ const itemSchema = z.object({
 });
 type XmlItem = z.infer<typeof itemSchema>;
 
-const channelSchema = z.object({ item: z.array(itemSchema).default([]) });
+const itemsSchema = z
+  .array(itemSchema.nullable().catch(null))
+  .default([])
+  .transform((items) => items.filter((item) => item !== null));
+
+const channelSchema = z.object({ item: itemsSchema });
 const documentSchema = z.union([
   z.object({ rss: z.object({ channel: channelSchema }) }).transform(({ rss }) => rss.channel.item),
   z.object({ RDF: channelSchema }).transform(({ RDF }) => RDF.item),
-  z.object({ feed: z.object({ entry: z.array(itemSchema).default([]) }) }).transform(({ feed }) => feed.entry),
+  z.object({ feed: z.object({ entry: itemsSchema }) }).transform(({ feed }) => feed.entry),
 ]);
 
 const toPlainText = (html: string): string =>

@@ -37,7 +37,7 @@ The brief asks for depth where it matters for the role. Here that is full stack:
 
 ## How it works
 
-1. **Collect.** Every 15 minutes the API reads 40 RSS feeds from 28 outlets. A failing feed does not stop the others.
+1. **Collect.** Every 15 minutes the API reads 40 RSS feeds from 28 outlets. A failing feed does not stop the others, and an article the database refuses is skipped alone.
 2. **Index.** PostgreSQL keeps title, excerpt, image URL and link. A generated column holds the search index, so it cannot go stale.
 3. **Search.** One language at a time: its rules decide which words to ignore, and match words without accents or plurals.
 4. **Rank.** `relevance = text score × freshness`. A word in the title counts 2.5 times more than in the excerpt. Freshness goes from 1 to 0.4 and loses half of that range every 48 hours.
@@ -63,6 +63,7 @@ Code organisation:
 | PostgreSQL full-text search | Already there, always in sync, easy to explain | No typo tolerance, no search by meaning, some raw SQL |
 | One language per search | Common words to ignore depend on the language. Reading "AI police" in both dropped "ai", a French verb form, and highlighted unrelated French articles | No mixed results. The other language is one click away |
 | Lucene's list of French words to ignore | PostgreSQL's own list also ignores nouns: "avions" (planes) found nothing | The index keeps every French word, and the API cleans the query. "Est" (is, or east) now counts as a word |
+| An article without a usable date takes the date of the next one in its feed | On 1,309 real articles this estimate was 2 hours off (median), against 18 for the collection date, which makes old news look new | The date shown is a guess, and nothing says so. No article needed it on 30 December 2026 |
 | "Most relevant" ignores freshness | It answers "what is this topic about?" while "Latest" answers "what is new?" | It can be weeks old on a quiet topic |
 | "Latest" needs half of the best text score | Otherwise a passing mention wins because it is recent | A threshold to tune; fewer results in that sort |
 | No highlight on a partial match | A search for "quantum computing breakthrough" highlighted an obituary | The list can still be off topic |

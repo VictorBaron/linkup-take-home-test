@@ -104,7 +104,8 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 - Its normalised URL is unique. Normalising removes the fragment and tracking parameters.
 - Only `http` and `https` URLs are accepted, for links and images.
 - Title and excerpt are plain text. The excerpt has at most 300 characters **(proposed)**.
-- A missing or future publication date becomes the collection date **(proposed)**.
+- A missing publication date, or one before 1990, becomes the date of the next dated item in the feed, else of the previous one, else the collection date. *Changed after the review.*
+- A future publication date becomes the collection date **(proposed)**.
 - Collecting it again updates title, excerpt and image, and keeps the first dates **(proposed)**.
 
 ## Use cases
@@ -119,6 +120,7 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 - A feed file over 5 MB is refused, to protect memory **(proposed)**. This covers the XML text only: we store the URL of an image, never download it, and the reader's browser loads it from the publisher.
 - A failing feed is logged and counted; the others continue.
 - An unusable item is skipped without losing its feed.
+- When the database refuses an article (invalid data, or too large), the batch is halved until that article is found. It is logged and skipped, and the others are saved. Any other database error stops the collection, which is tried again a minute later. *Added after the review.*
 - Articles are kept forever.
 - Ends by recomputing top stories and recording the run.
 

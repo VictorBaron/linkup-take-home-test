@@ -38,15 +38,16 @@ const removeTracking = (url: URL): URL => {
 };
 
 // Private-use characters are reserved: the search uses them to mark matched words.
+// \p{Cs} is half of an emoji, which PostgreSQL refuses.
 const cleanText = (text: string): string =>
   text
     .replace(/\s+/g, ' ')
-    .replace(/[\p{Cc}\p{Co}]/gu, '')
+    .replace(/[\p{Cc}\p{Co}\p{Cs}]/gu, '')
     .trim();
 
 const shorten = (text: string): string => {
   if (text.length <= EXCERPT_MAX_LENGTH) return text;
-  const cut = text.slice(0, EXCERPT_MAX_LENGTH - 1);
+  const cut = text.slice(0, EXCERPT_MAX_LENGTH - 1).replace(/\p{Cs}/gu, '');
   return `${cut.slice(0, cut.lastIndexOf(' ')).trimEnd() || cut}…`;
 };
 

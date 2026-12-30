@@ -78,6 +78,12 @@ describe('parseFeed', () => {
     expect(items.map(({ title }) => title)).toEqual(['One']);
   });
 
+  it.each(['<item/>', '<item>Only text</item>'])('should return the other items when one is %s', (broken) => {
+    const items = parseFeed(rss(`${broken}<item><title>Valid</title><link>https://a.test/1</link></item>`));
+
+    expect(items.map(({ title }) => title)).toEqual(['Valid']);
+  });
+
   it('should return nothing when the feed is empty', () => {
     expect(parseFeed(rss(''))).toEqual([]);
   });

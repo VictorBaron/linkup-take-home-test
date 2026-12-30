@@ -48,6 +48,13 @@ describe('Article', () => {
     expect(excerpt).toMatch(/word…$/);
   });
 
+  it('should drop half of an emoji, in the text or where the excerpt is cut', () => {
+    const article = collect({ title: 'Chips \ud83d rise', excerpt: `${'x'.repeat(298)}😀😀` });
+
+    expect(article?.title).toBe('Chips  rise');
+    expect(article?.excerpt).not.toMatch(/\p{Cs}/u);
+  });
+
   it.each([
     { case: 'missing', publishedAt: null },
     { case: 'in the future', publishedAt: new Date('2026-01-02T00:00:00.000Z') },
