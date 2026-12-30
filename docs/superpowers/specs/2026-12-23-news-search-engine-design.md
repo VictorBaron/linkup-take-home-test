@@ -56,7 +56,8 @@ The interface is in English. There are two routes: `/` and `/search`. Clicking a
 ### Results
 
 ```
- Sort: ■ Relevance □ Latest            Language  Period  Outlet
+                                    News in: ■ English □ Français
+ Sort: ■ Relevance □ Latest                      Period  Outlet
  ─────────────────────────────────────────────────────────────────
  42 articles
 ┌─ MOST RELEVANT ──────────────┐ ┌─ LATEST ─────────────────────┐
@@ -73,11 +74,12 @@ The interface is in English. There are two routes: `/` and `/search`. Clicking a
 - Sort and filters sit above the cards because they apply to them too, and stay in place when the cards disappear.
 - The two cards appear only when sorting by relevance. If both would be the same article, one wide card carries both labels.
 - A highlighted article is not repeated in the list, on any page. The total includes it.
-- Filters: language (All, English, Français), period (24 hours, 7 days, all), outlet.
+- Language: English by default, or French. The choice sits in the header of both screens and applies to the stories, the search and the outlets. When nothing or only some words match, a button searches the other language. *Changed after the review: searching both languages at once read "AI police" with French rules, which ignore "ai".*
+- Filters: period (24 hours, 7 days, all), outlet.
 - Query, sort and filters live in the URL.
 - Matched words are highlighted in titles and excerpts.
 - When only some words match, the two cards are hidden: a partial match can be off topic, as "quantum computing breakthrough" showed on real news. A line says that no article has all the words, and the list is titled "Other news you might be interested in".
-- The empty state names the size of the index and suggests fewer words or cleared filters. While the first collection runs, it says so instead.
+- The empty state suggests fewer words, cleared filters or the other language. While the first collection runs, it says so instead.
 
 ### Visual style
 
@@ -122,7 +124,7 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 
 ### `SearchNews`
 
-1. Match articles containing every query word, using the search rules of each article's language.
+1. Match the articles of the chosen language that contain every query word, using the search rules of that language.
 2. If none match, accept articles containing any word and report `matchMode: "any"`. This step is skipped when the query contains an exclusion (`-word`), which would otherwise match almost everything.
 3. A partial match highlights nothing.
 4. Filters apply to both steps and to the two highlighted articles.
@@ -144,13 +146,13 @@ relevance   = text score × freshness
 
 ### `ListTopStories`
 
-- Candidates are the articles of the last 24 hours.
+- Candidates are the articles of the last 24 hours, ranked separately for each language.
 - Two titles are about the same subject when their shared words, weighted by rarity, give a cosine similarity of at least 0.25.
 - Rank by number of outlets, then by date. Several feeds of one outlet count once.
 - Skip an article when it, or an article close to it, is already covered by a pick.
 - The ranking is a pure domain function. Its result is stored after each collection, not computed on each visit.
 
-A first trial on 221 articles used a threshold of 0.2 and compared picks directly. On 765 articles from the 40 feeds it repeated subjects, so both rules were tightened: 8 of the 9 stories were then distinct. This was tuned on a single day of news, then checked on four periods of 24 hours from 23 to 25 December 2026: the main events came out each time. Known limits: one subject can still appear twice, and French and English titles rarely match, which favours the language with more feeds.
+A first trial on 221 articles used a threshold of 0.2 and compared picks directly. On 765 articles from the 40 feeds it repeated subjects, so both rules were tightened: 8 of the 9 stories were then distinct. This was tuned on a single day of news, then checked on four periods of 24 hours from 23 to 25 December 2026: the main events came out each time. Known limits: one subject can still appear twice. Languages were ranked together until the review; French then dominated and some subjects appeared in both.
 
 ### `ListSources` and `GetIndexStatus`
 
@@ -161,11 +163,11 @@ Plain reads, for the outlet filter and the live index line.
 | Endpoint | Response |
 | --- | --- |
 | `GET /v1/search` | `{ matchMode, total, highlights, articles, nextCursor }` |
-| `GET /v1/top-stories` | `[{ article, sourceCount }]` |
-| `GET /v1/sources` | `[{ id, name }]` |
+| `GET /v1/top-stories?language=` | `[{ article, sourceCount }]` |
+| `GET /v1/sources?language=` | `[{ id, name }]` |
 | `GET /v1/index-status` | `{ isCollecting, articleCount, sourceCount, lastCollectedAt }` |
 
-- Search parameters: `q` (1 to 200 characters), `sort=relevance|latest`, `language=en|fr`, `since=24h|7d`, `source`, `cursor`.
+- Search parameters: `q` (1 to 200 characters), `sort=relevance|latest`, `language=en|fr` (`en` by default), `since=24h|7d`, `source`, `cursor`.
 - `highlights` is `{ mostRelevant, latest }` on the first page sorted by relevance when articles have all the words, otherwise `null`.
 - Highlighted words are returned as segments, `[{ text, isMatch }]`, never as HTML. Feed content cannot inject markup.
 - An invalid parameter or cursor returns 400. A query made only of stop words, such as "the", returns 200 with no results.

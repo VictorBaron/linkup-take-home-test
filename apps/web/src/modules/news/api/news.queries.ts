@@ -1,4 +1,4 @@
-import type { IndexStatusDto } from '@repo/contracts';
+import type { IndexStatusDto, Language } from '@repo/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { SearchParams } from '../model/search-params';
 import { fetchIndexStatus, fetchSources, fetchTopStories, searchNews } from './news.api';
@@ -18,18 +18,20 @@ export const useIndexStatus = () =>
     refetchInterval: ({ state }) => pollInterval(state.data),
   });
 
-export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: fetchSources, staleTime: Infinity });
+export const useSources = (language: Language) =>
+  useQuery({ queryKey: ['sources', language], queryFn: () => fetchSources(language), staleTime: Infinity });
 
 interface TopStoriesOptions {
+  language: Language;
   isReady: boolean;
   lastCollectedAt: string | null;
 }
 
 /** Stories only change with a collection, so its date is part of their key: a new one loads them again. */
-export const useTopStories = ({ isReady, lastCollectedAt }: TopStoriesOptions) =>
+export const useTopStories = ({ language, isReady, lastCollectedAt }: TopStoriesOptions) =>
   useQuery({
-    queryKey: ['top-stories', lastCollectedAt],
-    queryFn: fetchTopStories,
+    queryKey: ['top-stories', language, lastCollectedAt],
+    queryFn: () => fetchTopStories(language),
     enabled: isReady,
     placeholderData: keepPreviousData,
   });

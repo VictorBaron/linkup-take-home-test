@@ -64,7 +64,7 @@ export class InMemoryArticleSearch implements ArticleSearch {
       return (
         `${snapshot.title} ${snapshot.excerpt}`.toLowerCase().includes(query.toLowerCase()) &&
         snapshot.collectedAt <= asOf &&
-        (!language || snapshot.language === language) &&
+        snapshot.language === language &&
         (!sourceId || snapshot.sourceId === sourceId) &&
         (!publishedSince || snapshot.publishedAt >= publishedSince)
       );

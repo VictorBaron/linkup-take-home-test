@@ -1,11 +1,11 @@
-import type { Language, SearchPeriod, SourceDto } from '@repo/contracts';
+import type { SearchPeriod, SearchSort, SourceDto } from '@repo/contracts';
 import type { SearchParams } from '../model/search-params';
+import { type Choice, ChoiceGroup } from './ChoiceGroup';
 import { type FilterOption, FilterSelect } from './FilterSelect';
-import { SortChoice } from './SortChoice';
 
-const LANGUAGES: FilterOption<Language>[] = [
-  { value: 'en', label: 'English' },
-  { value: 'fr', label: 'Français' },
+const SORTS: Choice<SearchSort>[] = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'latest', label: 'Latest' },
 ];
 
 const PERIODS: FilterOption<SearchPeriod>[] = [
@@ -36,15 +36,13 @@ export function SearchToolbar({ params, sources, onChange }: SearchToolbarProps)
   return (
     <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
       <div className="col-span-2 sm:mr-auto">
-        <SortChoice value={params.sort} onChange={(sort) => onChange({ ...params, sort })} />
+        <ChoiceGroup
+          legend="Sort by"
+          choices={SORTS}
+          value={params.sort}
+          onChange={(sort) => onChange({ ...params, sort })}
+        />
       </div>
-      <FilterSelect
-        label="Language"
-        allLabel="All languages"
-        options={LANGUAGES}
-        value={params.language}
-        onChange={(language) => onChange({ ...params, language })}
-      />
       <FilterSelect
         label="Period"
         allLabel="Any time"
@@ -52,7 +50,7 @@ export function SearchToolbar({ params, sources, onChange }: SearchToolbarProps)
         value={params.since}
         onChange={(since) => onChange({ ...params, since })}
       />
-      <div className="col-span-2">
+      <div>
         <FilterSelect
           label="Outlet"
           allLabel="All outlets"

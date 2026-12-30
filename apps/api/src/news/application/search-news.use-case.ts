@@ -14,8 +14,8 @@ export interface PagePosition {
 
 interface SearchNewsCommand {
   query: string;
+  language: Language;
   sort: SearchSort;
-  language?: Language;
   since?: keyof typeof PERIOD_HOURS;
   sourceId?: string;
   position?: PagePosition;

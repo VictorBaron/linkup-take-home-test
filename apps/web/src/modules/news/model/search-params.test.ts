@@ -17,13 +17,14 @@ describe('search params', () => {
   });
 
   it('should leave the defaults out of the URL', () => {
-    expect(toSearchPath({ q: 'nvidia', sort: 'relevance' })).toBe('/search?q=nvidia');
+    expect(toSearchPath({ q: 'nvidia', sort: 'relevance', language: 'en' })).toBe('/search?q=nvidia');
   });
 
   it('should use the defaults when values are unknown', () => {
     expect(parsePath('/search?q=nvidia&sort=foo&language=de&since=1y&source=')).toEqual({
       q: 'nvidia',
       sort: 'relevance',
+      language: 'en',
     });
   });
 

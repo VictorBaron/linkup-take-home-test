@@ -18,10 +18,10 @@ const EMPTY: IndexStatusDto = { isCollecting: false, articleCount: 0, sourceCoun
 const givenIndexStatus = (status: () => IndexStatusDto): void =>
   server.use(http.get('*/v1/index-status', () => HttpResponse.json(status())));
 
-const givenTopStories = (respond: () => TopStoryDto[] | null): void =>
+const givenTopStories = (respond: (language: string | null) => TopStoryDto[] | null): void =>
   server.use(
-    http.get('*/v1/top-stories', () => {
-      const stories = respond();
+    http.get('*/v1/top-stories', ({ request }) => {
+      const stories = respond(new URL(request.url).searchParams.get('language'));
       return stories ? HttpResponse.json(stories) : HttpResponse.json(null, { status: 500 });
     }),
   );
@@ -69,6 +69,19 @@ describe('HomePage', () => {
 
     expect(await screen.findByText('42 articles')).toBeVisible();
     expect(currentUrl()).toBe('/search?q=nvidia+chips');
+  });
+
+  it('should show stories and search in French when French is chosen', async () => {
+    givenTopStories((language) => [aTopStory({ title: language === 'fr' ? 'Séisme à Tokyo' : 'Earthquake in Tokyo' })]);
+    const { currentUrl } = renderApp({ route: '/' });
+    expect(await screen.findByRole('link', { name: 'Earthquake in Tokyo' })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Français' }));
+
+    expect(await screen.findByRole('link', { name: 'Séisme à Tokyo' })).toBeVisible();
+    expect(currentUrl()).toBe('/?language=fr');
+    await submitQuery('climat');
+    expect(currentUrl()).toBe('/search?q=climat&language=fr');
   });
 
   it('should show the stories when a failed loading is retried', async () => {

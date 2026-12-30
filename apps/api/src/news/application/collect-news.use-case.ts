@@ -5,7 +5,7 @@ import { ArticleRepository } from '../domain/article.repository';
 import { CollectionRun } from '../domain/collection-run';
 import { CollectionRunRepository } from '../domain/collection-run.repository';
 import { type FeedItem, FeedReader } from '../domain/feed-reader';
-import { type Feed, SourceCatalogue } from '../domain/source-catalogue';
+import { type Feed, LANGUAGES, SourceCatalogue } from '../domain/source-catalogue';
 import { rankTopStories } from '../domain/top-stories';
 import { TopStoryRepository } from '../domain/top-story.repository';
 
@@ -70,7 +70,10 @@ export class CollectNews {
 
   private async updateTopStories(): Promise<void> {
     const recent = await this.articles.findPublishedSince(new Date(Date.now() - TOP_STORIES_PERIOD_MS));
-    await this.topStories.replaceAll(rankTopStories(recent));
+    const stories = LANGUAGES.flatMap((language) =>
+      rankTopStories(recent.filter((article) => article.toSnapshot().language === language)),
+    );
+    await this.topStories.replaceAll(stories);
   }
 
   private async readFeeds(feeds: Feed[]): Promise<FeedReading[]> {

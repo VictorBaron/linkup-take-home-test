@@ -39,20 +39,42 @@ describe('PostgresArticleSearch', () => {
     );
 
   const search = (criteria: Partial<SearchCriteria>): Promise<SearchResult> =>
-    articleSearch.search({ query: 'nvidia', sort: 'relevance', asOf: NOW, offset: 0, limit: 20, ...criteria });
+    articleSearch.search({
+      query: 'nvidia',
+      language: 'en',
+      sort: 'relevance',
+      asOf: NOW,
+      offset: 0,
+      limit: 20,
+      ...criteria,
+    });
 
   describe('matching', () => {
     it('should ignore accents and plurals in French', async () => {
       await given({ title: 'La reforme de la retraite revient', language: 'fr' });
 
-      expect(allTitles(await search({ query: 'réformes retraites' }))).toEqual(['La reforme de la retraite revient']);
+      expect(allTitles(await search({ query: 'réformes retraites', language: 'fr' }))).toEqual([
+        'La reforme de la retraite revient',
+      ]);
     });
 
-    it('should find articles in both languages', async () => {
+    it.each([
+      { language: 'en' as const, expected: 'Macron meets Trump' },
+      { language: 'fr' as const, expected: 'Macron rencontre Trump' },
+    ])('should only find articles in the chosen language when it is $language', async ({ language, expected }) => {
       await given({ title: 'Macron meets Trump' }, { title: 'Macron rencontre Trump', language: 'fr' });
 
-      expect((await search({ query: 'macron' })).total).toBe(2);
+      expect(allTitles(await search({ query: 'macron', language }))).toEqual([expected]);
     });
+
+    it.each(['AI police', 'EU police'])(
+      'should require both words of %s when one of them is too common in the other language',
+      async (query) => {
+        await given({ title: 'La police recherche un suspect', language: 'fr' }, { title: 'Police find a suspect' });
+
+        expect(await search({ query })).toMatchObject({ matchMode: 'any', highlights: null });
+      },
+    );
 
     it('should accept some words when no article has them all', async () => {
       await given({ title: 'Nvidia rises' });
@@ -89,7 +111,7 @@ describe('PostgresArticleSearch', () => {
     it.each(['the', '???', '"zebra crossing', ':*&|!()', "'; DROP TABLE articles; --"])(
       'should return nothing without failing when the query is %s',
       async (query) => {
-        await given({ title: 'Nvidia rises' });
+        await given({ title: 'Nvidia rises' }, { title: 'The Wire a 20 ans', language: 'fr' });
 
         expect(await search({ query })).toEqual({
           matchMode: 'all',
@@ -229,7 +251,7 @@ describe('PostgresArticleSearch', () => {
   it('should mark the matched words', async () => {
     await given({ title: 'La réforme des retraites <b>', excerpt: 'Une reforme.', language: 'fr' });
 
-    const { highlights } = await search({ query: 'réforme' });
+    const { highlights } = await search({ query: 'réforme', language: 'fr' });
 
     expect(highlights?.mostRelevant.title).toEqual([
       { text: 'La ', isMatch: false },

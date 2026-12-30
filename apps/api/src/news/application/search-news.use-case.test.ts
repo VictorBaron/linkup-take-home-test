@@ -26,7 +26,7 @@ describe('SearchNews', () => {
   it('should return the highlights and the first articles', async () => {
     await givenTwentyFiveArticles();
 
-    const page = await searchNews.execute({ query: 'nvidia', sort: 'relevance' });
+    const page = await searchNews.execute({ query: 'nvidia', language: 'en', sort: 'relevance' });
 
     expect(page.total).toBe(25);
     expect(page.highlights).not.toBeNull();
@@ -36,10 +36,11 @@ describe('SearchNews', () => {
 
   it('should return the rest without highlights on the next page', async () => {
     await givenTwentyFiveArticles();
-    const first = await searchNews.execute({ query: 'nvidia', sort: 'relevance' });
+    const first = await searchNews.execute({ query: 'nvidia', language: 'en', sort: 'relevance' });
 
     const second = await searchNews.execute({
       query: 'nvidia',
+      language: 'en',
       sort: 'relevance',
       position: first.nextPosition ?? undefined,
     });
@@ -53,7 +54,12 @@ describe('SearchNews', () => {
     await givenTwentyFiveArticles();
     const asOf = new Date('2026-01-10T12:00:00.000Z');
 
-    const page = await searchNews.execute({ query: 'nvidia', sort: 'latest', position: { asOf, offset: 0 } });
+    const page = await searchNews.execute({
+      query: 'nvidia',
+      language: 'en',
+      sort: 'latest',
+      position: { asOf, offset: 0 },
+    });
 
     expect(page.nextPosition).toEqual({ asOf, offset: 20 });
   });
@@ -67,6 +73,7 @@ describe('SearchNews', () => {
 
     const page = await searchNews.execute({
       query: 'nvidia',
+      language: 'en',
       sort: 'latest',
       since: '24h',
       position: { asOf, offset: 0 },

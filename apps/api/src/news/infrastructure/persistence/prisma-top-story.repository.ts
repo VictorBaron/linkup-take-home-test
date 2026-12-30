@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import type { Language } from '../../domain/source-catalogue';
 import type { TopStory } from '../../domain/top-stories';
 import type { TopStoryRepository } from '../../domain/top-story.repository';
 import { toArticle } from './article.mapper';
@@ -17,8 +18,12 @@ export class PrismaTopStoryRepository implements TopStoryRepository {
     await this.prisma.$transaction([this.prisma.topStory.deleteMany(), this.prisma.topStory.createMany({ data })]);
   }
 
-  async findAll(): Promise<TopStory[]> {
-    const rows = await this.prisma.topStory.findMany({ include: { article: true }, orderBy: { rank: 'asc' } });
+  async findByLanguage(language: Language): Promise<TopStory[]> {
+    const rows = await this.prisma.topStory.findMany({
+      where: { article: { language } },
+      include: { article: true },
+      orderBy: { rank: 'asc' },
+    });
     return rows.map(({ article, sourceCount }) => ({ article: toArticle(article), sourceCount }));
   }
 }

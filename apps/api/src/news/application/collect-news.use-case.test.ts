@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CollectionRun } from '../domain/collection-run';
-import { SourceCatalogue } from '../domain/source-catalogue';
+import { type Language, SourceCatalogue } from '../domain/source-catalogue';
 import { InMemoryFeedReader } from '../infrastructure/feeds/in-memory-feed-reader';
 import { InMemoryArticleRepository } from '../infrastructure/persistence/in-memory-article.repository';
 import { InMemoryCollectionRunRepository } from '../infrastructure/persistence/in-memory-collection-run.repository';
@@ -69,7 +69,7 @@ describe('CollectNews', () => {
     expect(savedTitles()).toEqual(['Valid', 'French']);
   });
 
-  it('should rank the stories of the last 24 hours after a collection', async () => {
+  it('should rank the stories of the last 24 hours in each language after a collection', async () => {
     const hoursAgo = (hours: number): Date => minutesAgo(hours * 60);
     reader.givenItems(BBC, [
       aFeedItem({ url: 'https://bbc.test/1', title: 'Earthquake strikes Tokyo', publishedAt: hoursAgo(23) }),
@@ -81,10 +81,10 @@ describe('CollectNews', () => {
 
     await collectNews.execute();
 
-    const stories = await topStories.findAll();
-    expect(stories.map(({ article, sourceCount }) => [article.toSnapshot().url, sourceCount])).toEqual([
-      ['https://rfi.test/1', 2],
-    ]);
+    const urlsIn = async (language: Language): Promise<string[]> =>
+      (await topStories.findByLanguage(language)).map(({ article }) => article.toSnapshot().url);
+    expect(await urlsIn('en')).toEqual(['https://bbc.test/1']);
+    expect(await urlsIn('fr')).toEqual(['https://rfi.test/1']);
   });
 
   it('should do nothing when the last run is recent', async () => {

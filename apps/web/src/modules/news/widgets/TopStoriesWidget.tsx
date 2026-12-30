@@ -1,24 +1,26 @@
+import type { Language } from '@repo/contracts';
 import { useId } from 'react';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useIndexStatus, useTopStories } from '../api/news.queries';
 import { TopStoriesSkeleton } from '../ui/TopStoriesSkeleton';
 import { TopStoryCard } from '../ui/TopStoryCard';
 
-export function TopStoriesWidget() {
+export function TopStoriesWidget({ language }: { language: Language }) {
   const titleId = useId();
   return (
     <section>
       <h2 id={titleId} className="mb-6 font-serif text-3xl">
         Top stories
       </h2>
-      <TopStories titleId={titleId} />
+      <TopStories titleId={titleId} language={language} />
     </section>
   );
 }
 
-function TopStories({ titleId }: { titleId: string }) {
+function TopStories({ titleId, language }: { titleId: string; language: Language }) {
   const indexStatus = useIndexStatus();
   const stories = useTopStories({
+    language,
     isReady: !indexStatus.isPending,
     lastCollectedAt: indexStatus.data?.lastCollectedAt ?? null,
   });

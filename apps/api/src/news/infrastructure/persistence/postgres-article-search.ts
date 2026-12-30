@@ -40,18 +40,19 @@ type FoundRow = ArticleRow & { markedTitle: string; markedExcerpt: string };
 const anyWord = (query: Prisma.Sql): Prisma.Sql => Prisma.sql`
   CASE WHEN ${query}::text LIKE '%!%' THEN ${query} ELSE replace(${query}::text, ' & ', ' | ')::tsquery END`;
 
-const queriesTable = ({ criteria: { query }, matchMode }: Search): Prisma.Sql => {
-  const english = Prisma.sql`websearch_to_tsquery('news_en', ${query})`;
-  const french = Prisma.sql`websearch_to_tsquery('news_fr', ${query})`;
-  if (matchMode === 'all') return Prisma.sql`queries AS (SELECT ${english} AS en, ${french} AS fr)`;
-  return Prisma.sql`queries AS (SELECT ${anyWord(english)} AS en, ${anyWord(french)} AS fr)`;
+const textConfiguration = ({ language }: SearchCriteria): Prisma.Sql =>
+  Prisma.sql`${`news_${language}`}::text::regconfig`;
+
+const queryTable = ({ criteria, matchMode }: Search): Prisma.Sql => {
+  const allWords = Prisma.sql`websearch_to_tsquery(${textConfiguration(criteria)}, ${criteria.query})`;
+  return Prisma.sql`query AS (SELECT ${matchMode === 'all' ? allWords : anyWord(allWords)} AS words)`;
 };
 
 const filters = ({ asOf, language, sourceId, publishedSince }: SearchCriteria): Prisma.Sql =>
   Prisma.join(
     [
+      Prisma.sql`a.language = ${language}`,
       Prisma.sql`a.collected_at <= ${asOf}`,
-      language && Prisma.sql`a.language = ${language}`,
       sourceId && Prisma.sql`a.source_id = ${sourceId}`,
       publishedSince && Prisma.sql`a.published_at >= ${publishedSince}`,
     ].filter((filter) => filter instanceof Prisma.Sql),
@@ -62,7 +63,7 @@ const scoredTable = (search: Search): Prisma.Sql => {
   const { titleWeight, excerptWeight, freshnessFloor, freshnessHalfLifeHours, latestMinScoreRatio } = RANKING;
   const { criteria } = search;
   return Prisma.sql`
-    ${queriesTable(search)},
+    ${queryTable(search)},
     matches AS (
       SELECT
         a.id,
@@ -70,12 +71,11 @@ const scoredTable = (search: Search): Prisma.Sql => {
         ts_rank(
           ARRAY[0, 0, ${excerptWeight}::real, ${titleWeight}::real]::real[],
           a.search_vector,
-          CASE a.language WHEN 'fr' THEN q.fr ELSE q.en END
+          query.words
         )::float8 AS text_score,
         greatest(extract(epoch FROM ${criteria.asOf}::timestamptz - a.published_at), 0)::float8 / 3600 AS age_hours
-      FROM articles a CROSS JOIN queries q
-      WHERE ((a.language = 'en' AND a.search_vector @@ q.en) OR (a.language = 'fr' AND a.search_vector @@ q.fr))
-        AND ${filters(criteria)}
+      FROM articles a CROSS JOIN query
+      WHERE a.search_vector @@ query.words AND ${filters(criteria)}
     ),
     scored AS (
       SELECT
@@ -168,20 +168,17 @@ export class PostgresArticleSearch implements ArticleSearch {
   private async loadArticles({ search, ids }: { search: Search; ids: string[] }): Promise<Map<string, FoundArticle>> {
     if (ids.length === 0) return new Map();
 
-    const headline = (column: Prisma.Sql): Prisma.Sql => Prisma.sql`
-      CASE a.language
-        WHEN 'fr' THEN ts_headline('news_fr', ${column}, q.fr, ${HEADLINE_OPTIONS})
-        ELSE ts_headline('news_en', ${column}, q.en, ${HEADLINE_OPTIONS})
-      END`;
+    const headline = (column: Prisma.Sql): Prisma.Sql =>
+      Prisma.sql`ts_headline(${textConfiguration(search.criteria)}, ${column}, query.words, ${HEADLINE_OPTIONS})`;
     const rows = await this.prisma.$queryRaw<FoundRow[]>`
-      WITH ${queriesTable(search)}
+      WITH ${queryTable(search)}
       SELECT
         a.id, a.url, a.title, a.excerpt, a.language,
         a.image_url AS "imageUrl", a.source_id AS "sourceId",
         a.published_at AS "publishedAt", a.collected_at AS "collectedAt",
         ${headline(Prisma.sql`a.title`)} AS "markedTitle",
         ${headline(Prisma.sql`a.excerpt`)} AS "markedExcerpt"
-      FROM articles a CROSS JOIN queries q
+      FROM articles a CROSS JOIN query
       WHERE a.id = ANY(${ids}::uuid[])`;
     return new Map(rows.map((row) => [row.id, toFoundArticle(row)]));
   }

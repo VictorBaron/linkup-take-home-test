@@ -1,6 +1,6 @@
 # News search engine
 
-Search recent news in English and French. Each search highlights the most relevant article and the latest one, then lists the rest.
+Search recent news in English or in French. Each search highlights the most relevant article and the latest one, then lists the rest.
 
 ![Architecture: feeds are collected into PostgreSQL, which answers searches](docs/architecture.svg)
 
@@ -28,7 +28,8 @@ pnpm test:integration    # repositories and search against PostgreSQL (needs Doc
 ## What it does
 
 - **Home:** a search bar and the top stories of the last 24 hours, ranked by how many outlets cover them.
-- **Results:** two highlighted articles, then a list. Sort by relevance or date; filter by language, period and outlet. Everything is in the URL, so a search can be shared.
+- **Language:** English by default, or French. It applies to the stories, the search and the outlets.
+- **Results:** two highlighted articles, then a list. Sort by relevance or date; filter by period and outlet. Everything is in the URL, so a search can be shared.
 - **No exact match:** when no article has all the words, nothing is highlighted and the page offers "Other news you might be interested in".
 - Articles open on the publisher's site.
 
@@ -38,14 +39,14 @@ The brief asks for depth where it matters for the role. Here that is full stack:
 
 1. **Collect.** Every 15 minutes the API reads 40 RSS feeds from 28 outlets. A failing feed does not stop the others.
 2. **Index.** PostgreSQL keeps title, excerpt, image URL and link. A generated column holds the search index, so it cannot go stale.
-3. **Search.** Words are matched with the rules of each article's language, without accents or plurals.
+3. **Search.** One language at a time: its rules decide which words to ignore, and match words without accents or plurals.
 4. **Rank.** `relevance = text score × freshness`. A word in the title counts 2.5 times more than in the excerpt. Freshness goes from 1 to 0.4 and loses half of that range every 48 hours.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /v1/search?q=` | `sort`, `language`, `since`, `source`, `cursor` are optional |
-| `GET /v1/top-stories` | Up to 9 stories with their number of outlets |
-| `GET /v1/sources` | Outlets for the filter |
+| `GET /v1/search?q=` | `language` (`en` by default), `sort`, `since`, `source`, `cursor` are optional |
+| `GET /v1/top-stories` | Up to 9 stories in one `language`, with their number of outlets |
+| `GET /v1/sources` | Outlets that publish in one `language` |
 | `GET /v1/index-status` | Size and age of the index |
 
 Code organisation:
@@ -60,10 +61,11 @@ Code organisation:
 | --- | --- | --- |
 | Own index from RSS, not a news API | Collection, search and ranking are the exercise | Only 28 outlets, and only what their feeds contain |
 | PostgreSQL full-text search | Already there, always in sync, easy to explain | No typo tolerance, no search by meaning, some raw SQL |
+| One language per search | Common words to ignore depend on the language. Reading "AI police" in both dropped "ai", a French verb form, and highlighted unrelated French articles | No mixed results. The other language is one click away |
 | "Most relevant" ignores freshness | It answers "what is this topic about?" while "Latest" answers "what is new?" | It can be weeks old on a quiet topic |
 | "Latest" needs half of the best text score | Otherwise a passing mention wins because it is recent | A threshold to tune; fewer results in that sort |
 | No highlight on a partial match | A search for "quantum computing breakthrough" highlighted an obituary | The list can still be off topic |
-| Top stories by number of outlets | Several newsrooms agreeing is a simple sign of importance | Favours the language with more feeds |
+| Top stories by number of outlets | Several newsrooms agreeing is a simple sign of importance | An event that few outlets cover can be missed |
 | Collection runs inside the API | One process to run and explain | Must become a worker before running several API instances |
 | Pagination frozen at the time of the first search | New articles neither shift nor repeat results | The cursor is an offset, which slows down on very deep pages |
 | Matched words sent as segments, not HTML | Feed content cannot inject markup | Slightly heavier responses |
@@ -75,15 +77,16 @@ Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). 
 ## Assumptions
 
 - The reader follows a topic and wants recent news, not archives.
-- French and English are enough. The interface is in English, articles keep their language.
+- French and English are enough. The interface stays in English.
 - One reader at a time on one machine: no accounts, rate limiting or cache.
 
 ## Known limits
 
 - French word endings are cut too far at times: "retraites" (pensions) also finds "retraits" (withdrawals).
-- A search is not translated. "Climat" finds "climate" only because both words are cut the same way.
+- A search is not translated.
+- Some acronyms are also common words, and are ignored: "WHO report" only searches "report".
 - Several words are matched anywhere in the article. Quotes search for the exact phrase.
-- The same event can appear twice in the top stories, once per language.
+- The same event can appear twice in the top stories when two titles share few words.
 - Similar articles from different outlets are not grouped in the results.
 
 ## With more time

@@ -1,6 +1,7 @@
 import {
   type IndexStatusDto,
   indexStatusSchema,
+  type Language,
   type SearchNewsResponse,
   type SourceDto,
   searchNewsResponseSchema,
@@ -14,10 +15,11 @@ import { type SearchParams, toQueryString } from '../model/search-params';
 export const fetchIndexStatus = (): Promise<IndexStatusDto> =>
   request({ path: '/index-status', schema: indexStatusSchema });
 
-export const fetchSources = (): Promise<SourceDto[]> => request({ path: '/sources', schema: sourceListSchema });
+export const fetchSources = (language: Language): Promise<SourceDto[]> =>
+  request({ path: `/sources?language=${language}`, schema: sourceListSchema });
 
-export const fetchTopStories = (): Promise<TopStoryDto[]> =>
-  request({ path: '/top-stories', schema: topStoryListSchema });
+export const fetchTopStories = (language: Language): Promise<TopStoryDto[]> =>
+  request({ path: `/top-stories?language=${language}`, schema: topStoryListSchema });
 
 export const searchNews = ({ params, cursor }: { params: SearchParams; cursor: string }): Promise<SearchNewsResponse> =>
   request({

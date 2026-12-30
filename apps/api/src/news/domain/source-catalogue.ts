@@ -1,4 +1,6 @@
-export type Language = 'en' | 'fr';
+export const LANGUAGES = ['en', 'fr'] as const;
+
+export type Language = (typeof LANGUAGES)[number];
 
 export interface Source {
   id: string;
@@ -23,8 +25,12 @@ export class SourceCatalogue {
     return this.catalogue.feeds;
   }
 
-  listSources(): Source[] {
-    return this.catalogue.sources.toSorted((a, b) => a.name.localeCompare(b.name));
+  listSources(language: Language): Source[] {
+    const feeds = this.catalogue.feeds.filter((feed) => feed.language === language);
+    const sourceIds = new Set(feeds.map(({ sourceId }) => sourceId));
+    return this.catalogue.sources
+      .filter(({ id }) => sourceIds.has(id))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
   }
 
   // Articles outlive the catalogue: a source removed from it can still have some.

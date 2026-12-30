@@ -7,6 +7,7 @@ const SOURCE_ID_MAX_LENGTH = 50;
 const printable = z.string().regex(/^\P{Cc}*$/u, 'Control characters are not allowed');
 
 export const languageSchema = z.enum(['en', 'fr']);
+export const languageQuerySchema = z.object({ language: languageSchema.default('en') });
 export const searchSortSchema = z.enum(['relevance', 'latest']);
 export const searchPeriodSchema = z.enum(['24h', '7d']);
 
@@ -52,13 +53,12 @@ export const foundArticleSchema = articleSchema.extend({
   excerptSegments: z.array(textSegmentSchema),
 });
 
-export const searchNewsQuerySchema = z.object({
+export const searchNewsQuerySchema = languageQuerySchema.extend({
   q: printable
     .trim()
     .min(1, 'A search needs at least one word')
     .max(QUERY_MAX_LENGTH, `A search must be at most ${QUERY_MAX_LENGTH} characters`),
   sort: searchSortSchema.default('relevance'),
-  language: languageSchema.optional(),
   since: searchPeriodSchema.optional(),
   source: printable.min(1).max(SOURCE_ID_MAX_LENGTH).optional(),
   cursor: z.string().optional(),
@@ -73,6 +73,7 @@ export const searchNewsResponseSchema = z.object({
 });
 
 export type Language = z.infer<typeof languageSchema>;
+export type LanguageQuery = z.infer<typeof languageQuerySchema>;
 export type SearchSort = z.infer<typeof searchSortSchema>;
 export type SearchPeriod = z.infer<typeof searchPeriodSchema>;
 export type SourceDto = z.infer<typeof sourceSchema>;

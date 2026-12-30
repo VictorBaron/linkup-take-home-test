@@ -1,6 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import {
   type IndexStatusDto,
+  type LanguageQuery,
+  languageQuerySchema,
   type SearchNewsQuery,
   type SearchNewsResponse,
   type SourceDto,
@@ -37,8 +39,8 @@ export class NewsController {
   }
 
   @Get('top-stories')
-  async topStories(): Promise<TopStoryDto[]> {
-    return this.presenter.toTopStoryDtos(await this.listTopStories.execute());
+  async topStories(@Query({ schema: languageQuerySchema }) { language }: LanguageQuery): Promise<TopStoryDto[]> {
+    return this.presenter.toTopStoryDtos(await this.listTopStories.execute(language));
   }
 
   @Get('index-status')
@@ -47,7 +49,7 @@ export class NewsController {
   }
 
   @Get('sources')
-  sources(): SourceDto[] {
-    return this.listSources.execute();
+  sources(@Query({ schema: languageQuerySchema }) { language }: LanguageQuery): SourceDto[] {
+    return this.listSources.execute(language);
   }
 }

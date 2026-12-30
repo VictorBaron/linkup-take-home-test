@@ -5,12 +5,13 @@ export type SearchSort = 'relevance' | 'latest';
 
 export interface SearchCriteria {
   query: string;
+  /** Also decides how the query is read: "ai" is a topic in English, and a verb to ignore in French. */
+  language: Language;
   sort: SearchSort;
   /** Moment of the search: articles collected later are ignored and ages are computed from it. */
   asOf: Date;
   offset: number;
   limit: number;
-  language?: Language;
   sourceId?: string;
   publishedSince?: Date;
 }

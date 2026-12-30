@@ -134,6 +134,17 @@ describe('News API', () => {
       expect(response.body.total).toBe(1);
     });
 
+    it('should search in English when no language is given', async () => {
+      await articles.saveAll([
+        anArticle({ title: 'Nvidia rises' }),
+        anArticle({ title: 'Nvidia grimpe', language: 'fr' }),
+      ]);
+
+      const response = await get('/v1/search?q=nvidia');
+
+      expect(response.body).toMatchObject({ total: 1, highlights: { latest: { title: 'Nvidia rises' } } });
+    });
+
     const cursorWithOffset = (offset: number): string =>
       Buffer.from(JSON.stringify({ asOf: '2026-01-01T10:00:00.000Z', offset })).toString('base64url');
 
@@ -169,6 +180,18 @@ describe('News API', () => {
       ]);
     });
 
+    it('should return the stories in the requested language', async () => {
+      await topStories.replaceAll([
+        { article: anArticle(), sourceCount: 5 },
+        { article: anArticle({ title: 'Nvidia grimpe', language: 'fr' }), sourceCount: 2 },
+      ]);
+
+      const response = await get('/v1/top-stories?language=fr');
+
+      expect(response.body).toHaveLength(1);
+      expect(response.body[0].article.title).toBe('Nvidia grimpe');
+    });
+
     it('should return no story before the first collection', async () => {
       const response = await get('/v1/top-stories');
 
@@ -177,11 +200,19 @@ describe('News API', () => {
     });
   });
 
-  it('should list the sources by name', async () => {
-    const response = await get('/v1/sources');
+  it.each([
+    { query: '', count: 15, first: { id: 'abc', name: 'ABC News' } },
+    { query: '?language=fr', count: 14, first: { id: '20-minutes', name: '20 Minutes' } },
+  ])('should list by name the sources of one language when the query is "$query"', async ({ query, count, first }) => {
+    const response = await get(`/v1/sources${query}`);
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(28);
-    expect(response.body[0]).toEqual({ id: '20-minutes', name: '20 Minutes' });
+    expect(response.body).toHaveLength(count);
+    expect(response.body[0]).toEqual(first);
+    expect(response.body).toContainEqual({ id: 'france24', name: 'France 24' });
+  });
+
+  it.each(['/v1/sources', '/v1/top-stories'])('should answer 400 on %s when the language is unknown', async (path) => {
+    expect((await get(`${path}?language=de`)).status).toBe(400);
   });
 });

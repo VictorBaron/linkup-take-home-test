@@ -159,14 +159,24 @@ describe('SearchPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('should give the size of the index when nothing matches', async () => {
-    givenSearch(() => NO_RESULT);
-
-    renderApp({ route: '/search?q=zebra' });
-
+  it('should offer the other language when nothing matches', async () => {
+    givenSearch((query) => (query.get('language') === 'fr' ? aSearchResponse() : NO_RESULT));
+    const { currentUrl } = renderApp({ route: '/search?q=zebra' });
     expect(await screen.findByRole('heading', { name: 'Nothing found for “zebra”' })).toBeVisible();
-    expect(await results().findByText(/1,284 articles/)).toBeVisible();
     expect(screen.getByText(/Try fewer words/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Search in French' }));
+
+    expect(await screen.findByText('42 articles')).toBeVisible();
+    expect(currentUrl()).toBe('/search?q=zebra&language=fr');
+  });
+
+  it('should offer the other language when articles only have some of the words', async () => {
+    givenSearch(() => aSearchResponse({ matchMode: 'any', highlights: null }));
+
+    renderApp({ route: '/search?q=retraite+zebra&language=fr' });
+
+    expect(await screen.findByRole('button', { name: 'Search in English' })).toBeVisible();
   });
 
   it('should wait for the first articles when the index is empty, then show the results', async () => {
@@ -195,6 +205,7 @@ describe('SearchPage', () => {
 
   describe('sorting and filtering', () => {
     const sortOption = (name: string) => screen.getByRole('radio', { name });
+    const language = (name: string) => screen.getByRole('radio', { name });
     const filter = (name: string) => screen.getByRole('combobox', { name });
 
     it('should sort by latest when chosen', async () => {
@@ -215,7 +226,6 @@ describe('SearchPage', () => {
     });
 
     it.each([
-      ['Language', 'Français', 'language', 'fr'],
       ['Period', 'Last 24 hours', 'since', '24h'],
       ['Outlet', 'BBC', 'source', 'bbc'],
     ])('should filter by %s when %s is chosen', async (name, option, parameter, value) => {
@@ -231,6 +241,42 @@ describe('SearchPage', () => {
       expect(currentUrl()).toBe(`/search?q=nvidia&${parameter}=${value}`);
     });
 
+    it('should search the other language without the outlet when the language changes', async () => {
+      const requests = givenSearch((query) => aSearchResponse({ total: query.get('language') === 'fr' ? 7 : 42 }));
+      const { currentUrl } = renderApp({ route: '/search?q=nvidia&since=7d&source=bbc' });
+      await screen.findByText('42 articles');
+      expect(language('English')).toBeChecked();
+
+      await userEvent.click(language('Français'));
+
+      expect(await screen.findByText('7 articles')).toBeVisible();
+      expect(requests.at(-1)?.has('source')).toBe(false);
+      expect(currentUrl()).toBe('/search?q=nvidia&language=fr&since=7d');
+    });
+
+    it('should only offer the outlets of the chosen language', async () => {
+      givenSearch(() => aSearchResponse());
+      server.use(
+        http.get('*/v1/sources', ({ request }) => {
+          const isFrench = new URL(request.url).searchParams.get('language') === 'fr';
+          return HttpResponse.json([isFrench ? { id: 'rfi', name: 'RFI' } : { id: 'bbc', name: 'BBC' }]);
+        }),
+      );
+
+      renderApp({ route: '/search?q=nvidia&language=fr' });
+
+      expect(await screen.findByRole('option', { name: 'RFI' })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'BBC' })).not.toBeInTheDocument();
+    });
+
+    it('should keep the language when going back to the home page', async () => {
+      givenSearch(() => aSearchResponse());
+
+      renderApp({ route: '/search?q=nvidia&language=fr' });
+
+      expect(screen.getByRole('link', { name: 'News search engine' })).toHaveAttribute('href', '/?language=fr');
+    });
+
     it('should restore the controls when the page is opened from a URL', async () => {
       givenSearch(() => aSearchResponse());
 
@@ -239,7 +285,7 @@ describe('SearchPage', () => {
       expect(await screen.findByRole('option', { name: 'BBC' })).toBeInTheDocument();
       expect(filter('Outlet')).toHaveValue('bbc');
       expect(filter('Period')).toHaveValue('7d');
-      expect(filter('Language')).toHaveValue('fr');
+      expect(language('Français')).toBeChecked();
       expect(sortOption('Latest')).toBeChecked();
     });
 
@@ -254,13 +300,13 @@ describe('SearchPage', () => {
     });
 
     it('should clear only the filters when they leave nothing', async () => {
-      givenSearch((query) => (query.has('language') ? NO_RESULT : aSearchResponse()));
+      givenSearch((query) => (query.has('since') ? NO_RESULT : aSearchResponse()));
       const { currentUrl } = renderApp({ route: '/search?q=nvidia&sort=latest&language=fr&since=24h' });
 
       await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
 
       expect(await screen.findByText('42 articles')).toBeVisible();
-      expect(currentUrl()).toBe('/search?q=nvidia&sort=latest');
+      expect(currentUrl()).toBe('/search?q=nvidia&sort=latest&language=fr');
     });
 
     it('should not offer to clear filters when there are none', async () => {

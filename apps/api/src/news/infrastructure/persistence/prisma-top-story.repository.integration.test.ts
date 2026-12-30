@@ -18,7 +18,7 @@ describe('PrismaTopStoryRepository', () => {
   afterAll(() => prisma.$disconnect());
 
   const savedStories = async () =>
-    (await repository.findAll()).map(({ article, sourceCount }) => [article.toSnapshot(), sourceCount]);
+    (await repository.findByLanguage('en')).map(({ article, sourceCount }) => [article.toSnapshot(), sourceCount]);
 
   it('should return the stories in the order they were ranked', async () => {
     const [first, second] = [anArticle(), anArticle()];
@@ -55,6 +55,20 @@ describe('PrismaTopStoryRepository', () => {
 
     await repository.replaceAll([]);
 
-    expect(await repository.findAll()).toEqual([]);
+    expect(await repository.findByLanguage('en')).toEqual([]);
+  });
+
+  it('should only return the stories in the given language', async () => {
+    const [english, french] = [anArticle(), anArticle({ language: 'fr' })];
+    await articles.saveAll([english, french]);
+
+    await repository.replaceAll([
+      { article: english, sourceCount: 5 },
+      { article: french, sourceCount: 2 },
+    ]);
+
+    const [story, ...others] = await repository.findByLanguage('fr');
+    expect(story?.article.toSnapshot()).toEqual(french.toSnapshot());
+    expect(others).toEqual([]);
   });
 });
