@@ -102,6 +102,6 @@ Real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). The 
 
 ## Starting point and use of AI
 
-The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. A few of its parts are not used here, such as the domain errors and the request body in the HTTP client. The work for this project starts after commit `93fdb14`.
+The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. A few of its parts are not used here, such as the domain errors and the request body in the HTTP client. The work for this project starts after commit `81a0334`.
 
 I worked with Claude Code. It questioned me on the product first, and I made the decisions above: source, highlights, home page, what to leave out. It then wrote a design and a plan, which I approved, and the code, with the tests of each part written first. Work paused at three points so that I could try the app and correct the direction. The full conversation is handed in with this repository.

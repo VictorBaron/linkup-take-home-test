@@ -20,7 +20,7 @@
 - Text on sage `#7CA994` is ink `#242424`, never white. Do not use Linkup's fonts or logo.
 - A task ends with `pnpm check` passing, plus `pnpm test:integration` for tasks 2, 3, 4 and 7.
 - Commits follow Conventional Commits and end with the session's `Co-Authored-By` line.
-- The original example stays readable with `git show 00a9340:apps/api/src/tasks/<file>`.
+- The original example stays readable with `git show f1ccaa7:apps/api/src/tasks/<file>`.
 
 ## Review Focus
 
