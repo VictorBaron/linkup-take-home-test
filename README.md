@@ -16,7 +16,7 @@ pnpm dev
 - Web: http://localhost:5173
 - API: http://localhost:3000/v1
 
-`pnpm dev` creates `.env`, starts PostgreSQL on port 5433 and applies the migrations. The API then collects about 1,300 articles in a few seconds; there is no key to configure. To use other ports, edit `.env`.
+`pnpm dev` creates `.env`, starts PostgreSQL on port 5433 and applies the migrations. The API then collects about 1,300 articles, in 2 to 40 seconds depending on the connection; there is no key to configure. To use other ports, edit `.env`.
 
 ## Check it
 
