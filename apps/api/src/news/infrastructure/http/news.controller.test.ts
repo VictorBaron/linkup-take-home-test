@@ -145,6 +145,7 @@ describe('News API', () => {
       expect(response.body).toMatchObject({ total: 1, highlights: { latest: { title: 'Nvidia rises' } } });
     });
 
+    const cursorFrom = (asOf: string): string => Buffer.from(JSON.stringify({ asOf, offset: 0 })).toString('base64url');
     const cursorWithOffset = (offset: number): string =>
       Buffer.from(JSON.stringify({ asOf: '2026-01-01T10:00:00.000Z', offset })).toString('base64url');
 
@@ -159,6 +160,11 @@ describe('News API', () => {
       { case: 'the period is unknown', query: 'q=a&since=1y', field: 'since' },
       { case: 'the source has a NUL character', query: 'q=a&source=%00', field: 'source' },
       { case: 'the cursor is not one of ours', query: 'q=a&cursor=nope', field: 'cursor' },
+      {
+        case: 'the cursor has an impossible date',
+        query: `q=a&cursor=${cursorFrom('0000-01-01T00:00:00Z')}`,
+        field: 'cursor',
+      },
       { case: 'the cursor goes backwards', query: `q=a&cursor=${cursorWithOffset(-1)}`, field: 'cursor' },
     ])('should answer 400 when $case', async ({ query, field }) => {
       const response = await get(`/v1/search?${query}`);

@@ -28,6 +28,11 @@ describe('search params', () => {
     });
   });
 
+  it('should only keep what the search accepts when the query comes from a link', () => {
+    expect(parsePath(`/search?q=${'a'.repeat(300)}`).q).toBe('a'.repeat(200));
+    expect(parsePath('/search?q=nvidia%00chips%0A').q).toBe('nvidia chips');
+  });
+
   it('should have an empty query when it is missing or blank', () => {
     expect(parsePath('/search').q).toBe('');
     expect(parsePath('/search?q=%20%20').q).toBe('');

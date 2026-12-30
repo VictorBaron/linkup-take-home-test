@@ -3,9 +3,14 @@ import { z } from 'zod';
 import type { PagePosition } from '../../application/search-news.use-case';
 
 const MAX_OFFSET = 10_000;
+// Any date before the project works: PostgreSQL only refuses impossible ones, such as the year 0.
+const EARLIEST_SEARCH = new Date('2020-01-01T00:00:00.000Z');
 
 const positionSchema = z.object({
-  asOf: z.iso.datetime().transform((date) => new Date(date)),
+  asOf: z.iso
+    .datetime()
+    .transform((date) => new Date(date))
+    .pipe(z.date().min(EARLIEST_SEARCH)),
   offset: z.int().nonnegative().max(MAX_OFFSET),
 });
 

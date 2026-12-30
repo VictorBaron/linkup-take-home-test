@@ -30,7 +30,7 @@ pnpm test:integration    # repositories and search against PostgreSQL (needs Doc
 - **Home:** a search bar and the top stories of the last 24 hours, ranked by how many outlets cover them.
 - **Language:** English by default, or French. It applies to the stories, the search and the outlets.
 - **Results:** two highlighted articles, then a list. Sort by relevance or date; filter by period and outlet. Everything is in the URL, so a search can be shared.
-- **No exact match:** when no article has all the words, nothing is highlighted and the page offers "Other news you might be interested in".
+- **No exact match:** when no article has all the words, there is no highlighted article and the page offers "Other news you might be interested in".
 - Articles open on the publisher's site.
 
 The brief asks for depth where it matters for the role. Here that is full stack: the interface and the API. Data, ML and operations stay simple on purpose.
@@ -40,7 +40,7 @@ The brief asks for depth where it matters for the role. Here that is full stack:
 1. **Collect.** Every 15 minutes the API reads 40 RSS feeds from 28 outlets. A failing feed does not stop the others, and an article the database refuses is skipped alone.
 2. **Index.** PostgreSQL keeps title, excerpt, image URL and link. A generated column holds the search index, so it cannot go stale.
 3. **Search.** One language at a time: its rules decide which words to ignore, and match words without accents or plurals.
-4. **Rank.** `relevance = text score × freshness`. A word in the title counts 2.5 times more than in the excerpt. Freshness goes from 1 to 0.4 and loses half of that range every 48 hours.
+4. **Rank.** `relevance = text score × freshness`. A word in the title counts 2.5 times more than in the excerpt. Freshness goes from 1 for a new article down towards 0.4: 0.7 after 48 hours, 0.55 after 96.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -74,7 +74,7 @@ Code organisation:
 | Images loaded from the publisher | Nothing to store or resize | Some are missing, and publishers see the visitor's address |
 | Dark text on green buttons | White on this green has a contrast of 2.6:1, below the 4.5:1 minimum | Differs slightly from Linkup's site, which inspired the style |
 
-Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). The full design is in [docs/superpowers/specs](docs/superpowers/specs/2026-12-23-news-search-engine-design.md).
+Real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). The full design is in [docs/superpowers/specs](docs/superpowers/specs/2026-12-23-news-search-engine-design.md).
 
 ## Assumptions
 
@@ -102,6 +102,6 @@ Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). 
 
 ## Starting point and use of AI
 
-The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. The work for this project starts after commit `93fdb14`.
+The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. A few of its parts are not used here, such as the domain errors and the request body in the HTTP client. The work for this project starts after commit `93fdb14`.
 
 I worked with Claude Code. It questioned me on the product first, and I made the decisions above: source, highlights, home page, what to leave out. It then wrote a design and a plan, which I approved, and the code, with the tests of each part written first. Work paused at three points so that I could try the app and correct the direction. The full conversation is handed in with this repository.

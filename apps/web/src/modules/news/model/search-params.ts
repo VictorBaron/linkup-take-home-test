@@ -1,6 +1,7 @@
 import {
   type Language,
   languageSchema,
+  QUERY_MAX_LENGTH,
   type SearchNewsQuery,
   searchNewsQuerySchema,
   searchPeriodSchema,
@@ -13,8 +14,15 @@ export type SearchParams = Omit<SearchNewsQuery, 'cursor'>;
 
 export const DEFAULT_SORT = 'relevance';
 
+// The form explains its limits. A link cannot, so its query is adapted to what the API accepts.
+const toAcceptedQuery = (query: string): string =>
+  query
+    .replace(/\p{Cc}/gu, ' ')
+    .slice(0, QUERY_MAX_LENGTH)
+    .trim();
+
 const urlSchema = z.object({
-  q: z.string().trim().catch(''),
+  q: z.string().transform(toAcceptedQuery).catch(''),
   sort: searchSortSchema.catch(DEFAULT_SORT),
   language: languageSchema.catch(DEFAULT_LANGUAGE),
   since: searchPeriodSchema.optional().catch(undefined),

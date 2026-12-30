@@ -79,7 +79,9 @@ The interface is in English. There are two routes: `/` and `/search`. Clicking a
 - Query, sort and filters live in the URL.
 - Matched words are highlighted in titles and excerpts.
 - When only some words match, the two cards are hidden: a partial match can be off topic, as "quantum computing breakthrough" showed on real news. A line says that no article has all the words, and the list is titled "Other news you might be interested in".
-- The empty state suggests fewer words, cleared filters or the other language. While the first collection runs, it says so instead.
+- The empty state suggests fewer words, cleared filters or the other language. While the first collection runs, it says so instead, and it says so too when nothing could be collected.
+- One status line gives each step of a search (searching, number of articles), so screen readers announce it.
+- A link with a query that is too long is cut to 200 characters instead of failing.
 
 ### Visual style
 
@@ -127,7 +129,7 @@ Outlets and feeds are a typed catalogue in the code, not a table: they change wi
 ### `SearchNews`
 
 1. Match the articles of the chosen language that contain every query word, using the search rules of that language.
-2. If none match, accept articles containing any word and report `matchMode: "any"`. This step is skipped when the query contains an exclusion (`-word`), which would otherwise match almost everything.
+2. If none match, accept articles containing any word and report `matchMode: "any"`. This step is skipped when the query contains an exclusion (`-word`), which would otherwise match almost everything. For the same reason, a query made only of exclusions finds nothing.
 3. A partial match highlights nothing.
 4. Filters apply to both steps and to the two highlighted articles.
 

@@ -53,6 +53,9 @@ const queryTable = ({ criteria, matchMode }: Search): Prisma.Sql => {
   return Prisma.sql`query AS (SELECT ${matchMode === 'all' ? allWords : anyWord(allWords)} AS words)`;
 };
 
+// Without it, a query made only of exclusions ("-chips") would match almost every article.
+const asksForSomething = Prisma.sql`querytree(query.words) <> 'T'`;
+
 const filters = ({ asOf, language, sourceId, publishedSince }: SearchCriteria): Prisma.Sql =>
   Prisma.join(
     [
@@ -80,7 +83,7 @@ const scoredTable = (search: Search): Prisma.Sql => {
         )::float8 AS text_score,
         greatest(extract(epoch FROM ${criteria.asOf}::timestamptz - a.published_at), 0)::float8 / 3600 AS age_hours
       FROM articles a CROSS JOIN query
-      WHERE a.search_vector @@ query.words AND ${filters(criteria)}
+      WHERE a.search_vector @@ query.words AND ${asksForSomething} AND ${filters(criteria)}
     ),
     scored AS (
       SELECT

@@ -195,6 +195,35 @@ describe('SearchPage', () => {
     expect(await screen.findByText('42 articles', {}, { timeout: 4_000 })).toBeVisible();
   });
 
+  it('should say that nothing could be collected when the index stays empty', async () => {
+    givenIndexStatus({ isCollecting: false, articleCount: 0, sourceCount: 0, lastCollectedAt: null });
+
+    renderApp({ route: '/search?q=nvidia' });
+
+    expect(await results().findByText(/^No articles collected yet/)).toBeVisible();
+    expect(results().queryByText('Collecting the first articles…')).not.toBeInTheDocument();
+  });
+
+  it('should mention the filters when they may explain the missing words', async () => {
+    givenSearch(() => aSearchResponse({ matchMode: 'any', highlights: null }));
+
+    renderApp({ route: '/search?q=nvidia+zebra&since=24h' });
+
+    expect(await screen.findByText('No article has all your words with these filters.')).toBeVisible();
+  });
+
+  it('should announce each step of a search in the same place', async () => {
+    givenSearch((query) => (query.get('q') === 'zebra' ? NO_RESULT : aSearchResponse()));
+    renderApp({ route: '/search?q=nvidia' });
+    const status = results().getByRole('status');
+    expect(status).toHaveTextContent('Searching…');
+
+    expect(await screen.findByText('42 articles')).toBe(status);
+    await submitQuery('zebra');
+
+    expect(await screen.findByText('0 articles')).toBe(status);
+  });
+
   it('should go home when the query is missing', async () => {
     server.use(http.get('*/v1/top-stories', () => HttpResponse.json([])));
     const { currentUrl } = renderApp({ route: '/search' });

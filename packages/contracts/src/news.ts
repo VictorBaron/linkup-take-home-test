@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const QUERY_MAX_LENGTH = 200;
+export const QUERY_MAX_LENGTH = 200;
 const SOURCE_ID_MAX_LENGTH = 50;
 
 // PostgreSQL refuses NUL characters, and no search needs any other control character.

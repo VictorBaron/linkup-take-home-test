@@ -141,6 +141,15 @@ describe('PostgresArticleSearch', () => {
       expect(await search({ query: 'nvidia -chips' })).toMatchObject({ matchMode: 'all', total: 0, highlights: null });
     });
 
+    it.each(['-chips', '-chips -amd', 'nvidia or -chips'])(
+      'should return nothing when the query %s asks for everything except a word',
+      async (query) => {
+        await given({ title: 'Nvidia rises' });
+
+        expect((await search({ query })).total).toBe(0);
+      },
+    );
+
     it.each(['the', '???', '"zebra crossing', ':*&|!()', "'; DROP TABLE articles; --"])(
       'should return nothing without failing when the query is %s',
       async (query) => {
