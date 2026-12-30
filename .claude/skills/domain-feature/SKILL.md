@@ -5,7 +5,7 @@ description: Add a full-stack feature slice, from the contract to the React widg
 
 # Domain feature
 
-Follow `tasks` as the reference. Deliver one thin slice that works end to end before starting the next.
+Follow `news` as the reference. Deliver one thin slice that works end to end before starting the next.
 
 1. **Model.** Name the entity, its states, its rules and its refusals with the words of the brief. Several entities: decide which one protects each rule, and link the others by id.
 2. **Contract.** Add the input and output schemas in `packages/contracts/src/<module>.ts`. The contract checks the format (length, type, enum); business rules stay in the entity.

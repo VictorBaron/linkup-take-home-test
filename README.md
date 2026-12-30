@@ -1,10 +1,12 @@
 # News search engine
 
-<One sentence: what this application does.>
+Search recent news in English and French. Each search highlights the most relevant article and the latest one, then lists the rest.
+
+![Architecture: feeds are collected into PostgreSQL, which answers searches](docs/architecture.svg)
 
 ## Run it
 
-Requirements: Node 24, pnpm 10, Docker.
+Requirements: Node 24, pnpm 10, Docker, and internet access to read the feeds.
 
 ```bash
 pnpm install
@@ -14,37 +16,85 @@ pnpm dev
 - Web: http://localhost:5173
 - API: http://localhost:3000/v1
 
-`pnpm dev` creates `.env`, starts PostgreSQL on port 5433 and applies the migrations. To use other ports, edit `.env`.
+`pnpm dev` creates `.env`, starts PostgreSQL on port 5433 and applies the migrations. The API then collects about 1,300 articles in a few seconds; there is no key to configure. To use other ports, edit `.env`.
 
 ## Check it
 
 ```bash
 pnpm check               # lint, types, unit tests, build
-pnpm test:integration    # repositories against PostgreSQL
+pnpm test:integration    # repositories and search against PostgreSQL (needs Docker)
 ```
 
-## How it is organised
+## What it does
 
-- `apps/api`: NestJS. Each module separates `domain` (rules), `application` (use cases) and `infrastructure` (HTTP, Prisma).
+- **Home:** a search bar and the top stories of the last 24 hours, ranked by how many outlets cover them.
+- **Results:** two highlighted articles, then a list. Sort by relevance or date; filter by language, period and outlet. Everything is in the URL, so a search can be shared.
+- **No exact match:** when no article has all the words, nothing is highlighted and the page offers "Other news you might be interested in".
+- Articles open on the publisher's site.
+
+The brief asks for depth where it matters for the role. Here that is full stack: the interface and the API. Data, ML and operations stay simple on purpose.
+
+## How it works
+
+1. **Collect.** Every 15 minutes the API reads 40 RSS feeds from 28 outlets. A failing feed does not stop the others.
+2. **Index.** PostgreSQL keeps title, excerpt, image URL and link. A generated column holds the search index, so it cannot go stale.
+3. **Search.** Words are matched with the rules of each article's language, without accents or plurals.
+4. **Rank.** `relevance = text score × freshness`. A word in the title counts 2.5 times more than in the excerpt. Freshness goes from 1 to 0.4 and loses half of that range every 48 hours.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/search?q=` | `sort`, `language`, `since`, `source`, `cursor` are optional |
+| `GET /v1/top-stories` | Up to 9 stories with their number of outlets |
+| `GET /v1/sources` | Outlets for the filter |
+| `GET /v1/index-status` | Size and age of the index |
+
+Code organisation:
+
+- `apps/api`: NestJS. The `news` module separates `domain` (rules and ports), `application` (use cases) and `infrastructure` (HTTP, RSS, PostgreSQL).
 - `apps/web`: React. Pages place widgets, widgets load the data, UI components only receive props.
 - `packages/contracts`: Zod schemas shared by both, so the API and the UI cannot drift apart.
 
 ## Decisions
 
 | Decision | Why | Trade-off |
-| -------- | --- | --------- |
-| <…>      | <…> | <…>       |
+| --- | --- | --- |
+| Own index from RSS, not a news API | Collection, search and ranking are the exercise | Only 28 outlets, and only what their feeds contain |
+| PostgreSQL full-text search | Already there, always in sync, easy to explain | No typo tolerance, no search by meaning, some raw SQL |
+| "Most relevant" ignores freshness | It answers "what is this topic about?" while "Latest" answers "what is new?" | It can be weeks old on a quiet topic |
+| "Latest" needs half of the best text score | Otherwise a passing mention wins because it is recent | A threshold to tune; fewer results in that sort |
+| No highlight on a partial match | A search for "quantum computing breakthrough" highlighted an obituary | The list can still be off topic |
+| Top stories by number of outlets | Several newsrooms agreeing is a simple sign of importance | Favours the language with more feeds |
+| Collection runs inside the API | One process to run and explain | Must become a worker before running several API instances |
+| Pagination frozen at the time of the first search | New articles neither shift nor repeat results | The cursor is an offset, which slows down on very deep pages |
+| Matched words sent as segments, not HTML | Feed content cannot inject markup | Slightly heavier responses |
+| Images loaded from the publisher | Nothing to store or resize | Some are missing, and publishers see the visitor's address |
+| Dark text on green buttons | White on this green has a contrast of 2.6:1, below the 4.5:1 minimum | Differs slightly from Linkup's site, which inspired the style |
+
+Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). The full design is in [docs/superpowers/specs](docs/superpowers/specs/2026-12-23-news-search-engine-design.md).
 
 ## Assumptions
 
-- <What the brief left open, and what I chose.>
+- The reader follows a topic and wants recent news, not archives.
+- French and English are enough. The interface is in English, articles keep their language.
+- One reader at a time on one machine: no accounts, rate limiting or cache.
 
-## Starting point
+## Known limits
 
-The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. The work for this project starts after commit `93fdb14`.
-
-I used Claude Code with the rules in `.claude`. <How I used it, and what I checked myself.>
+- French word endings are cut too far at times: "retraites" (pensions) also finds "retraits" (withdrawals).
+- A search is not translated. "Climat" finds "climate" only because both words are cut the same way.
+- Several words are matched anywhere in the article. Quotes search for the exact phrase.
+- The same event can appear twice in the top stories, once per language.
+- Similar articles from different outlets are not grouped in the results.
 
 ## With more time
 
-- <What I left out on purpose, most useful first.>
+1. **Search by meaning.** Compare the query and the articles with embeddings (pgvector). It would find close subjects, bridge both languages and stop top stories from repeating. A language model could then answer from those articles (RAG).
+2. Group results by event.
+3. Tolerate typos.
+4. Collect in a separate worker, and put a demo online.
+
+## Starting point and use of AI
+
+The setup (tooling, project structure, shared error handling, Claude rules) comes from my own starter. The work for this project starts after commit `93fdb14`.
+
+I worked with Claude Code. It questioned me on the product first, and I made the decisions above: source, highlights, home page, what to leave out. It then wrote a design and a plan, which I approved, and the code, with the tests of each part written first. Work paused at three points so that I could try the app and correct the direction. The full conversation is handed in with this repository.

@@ -6,7 +6,7 @@ pnpm monorepo: a NestJS API, a React app, and the Zod contracts they share.
 - `apps/web` — React 19, Vite, Tailwind 4, TanStack Query, React Hook Form.
 - `packages/contracts` — Zod schemas. The API validates with them, the web app infers its types from them.
 
-`tasks` is the reference feature. Copy its structure, not its behaviour, and delete it once a real feature exists.
+`news` is the reference module. New modules follow its structure.
 
 ## Commands
 
