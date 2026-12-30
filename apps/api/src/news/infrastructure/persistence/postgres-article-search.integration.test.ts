@@ -76,6 +76,39 @@ describe('PostgresArticleSearch', () => {
       },
     );
 
+    it.each([
+      { query: 'retraite à 64 ans', title: 'Retraite : 64 ans, un âge contesté' },
+      { query: 'retraite a 64 ans', title: 'Retraite : 64 ans, un âge contesté' },
+      { query: 'avions', title: 'Les avions restent au sol' },
+      { query: 'avion', title: 'Les avions restent au sol' },
+      { query: "canicule de l'été", title: 'Canicule : un été sans fin' },
+      { query: 'incendie Notre-Dame', title: 'Notre-Dame, sept ans après un incendie' },
+    ])('should require every word but the common ones in the French query "$query"', async ({ query, title }) => {
+      await given({ title, language: 'fr' }, { title: 'Il a été blessé à la main', language: 'fr' });
+
+      const result = await search({ query, language: 'fr' });
+
+      expect(result.matchMode).toBe('all');
+      expect(allTitles(result)).toEqual([title]);
+    });
+
+    it('should count common words inside quotes', async () => {
+      await given(
+        { title: 'Le prix à la pompe grimpe', language: 'fr' },
+        { title: 'Le prix de la pompe grimpe', language: 'fr' },
+      );
+
+      expect(allTitles(await search({ query: '"prix à la pompe"', language: 'fr' }))).toEqual([
+        'Le prix à la pompe grimpe',
+      ]);
+    });
+
+    it('should return nothing when every French word is common', async () => {
+      await given({ title: 'Il est à la maison', language: 'fr' });
+
+      expect((await search({ query: 'à la', language: 'fr' })).total).toBe(0);
+    });
+
     it('should accept some words when no article has them all', async () => {
       await given({ title: 'Nvidia rises' });
 

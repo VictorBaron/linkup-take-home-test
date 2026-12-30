@@ -187,6 +187,8 @@ Moving collection to a worker, or changing the search engine, replaces an adapte
 
 **Storage:** the `tsvector` is a generated column with a GIN index, so it cannot go stale. Two search configurations, French and English, ignore accents. A trial confirmed that `réformes retraite` finds "reforme de la retraite".
 
+**Words to ignore:** PostgreSQL removes them in English. In French its list also removes nouns such as "avions" (planes), and misses "à" once the accent is gone. So the French index keeps every word, and the API removes the words of Lucene's list from the query, with or without accents. Quoted phrases, excluded words and compound words such as "Notre-Dame" are left whole. *Changed after the review.*
+
 **Web:** one `news` module with search, top stories and index status widgets. The `tasks` example is removed from all packages once the first slice works.
 
 ## Feed catalogue

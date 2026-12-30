@@ -1,6 +1,10 @@
 # Ranking check
 
-Ten real searches on 30 December 2026, on 3,975 articles. They take 6 to 46 ms. No constant was changed.
+Real searches on 30 December 2026. No constant was changed.
+
+## Ten common subjects
+
+On 3,975 articles, in 6 to 46 ms. Played again on 4,161 articles after the changes below, with the same verdicts.
 
 | Search | Most relevant card | First results of the list | Verdict |
 | --- | --- | --- | --- |
@@ -15,7 +19,23 @@ Ten real searches on 30 December 2026, on 3,975 articles. They take 6 to 46 ms. 
 | réforme des retraites | None: no article has all the words | Réformes de santé aux États-Unis ; retraite et patrimoine | Fair: half on topic, shown as "Other news" |
 | ligue des champions | Hansi Flick et la Ligue des champions (4 d) | Ligue 1, Champions Cup ; foot africain | Good card, weak list: only 3 articles match |
 
-What it shows:
+## Words that are common in one language
+
+Added after a review found unrelated articles in these searches. Played on 4,161 articles, in 3 to 23 ms.
+
+| Search | Before | After |
+| --- | --- | --- |
+| AI police | A missing child in France, as a card | No card, then news about AI |
+| AI regulation | A hospital story as the latest card | US AI regulations |
+| EU summit | An electric bike | No card, then news about the EU |
+| retraite à 64 ans | 1,517 articles, starting with missiles in Ukraine | 327 articles; the first two are about pensions, the third is not |
+| avions | Nothing | 10 articles about planes |
+| été | Mostly "a été" (has been) | The same: the word has two meanings |
+
+The first three were fixed by searching one language at a time, the next two by changing the list of French words to ignore.
+
+## What it shows
+
 
 - The list, which combines text and freshness, is better than the "Most relevant" card, which ignores freshness on purpose. On quiet topics the card can be weeks old.
 - Words are matched wherever they are. "Champions league" also finds an article with "champions" and "league" in two different sentences. Quotes fix it: `"champions league"`.

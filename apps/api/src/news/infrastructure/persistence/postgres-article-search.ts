@@ -11,6 +11,7 @@ import type {
 } from '../../domain/article-search';
 import { RANKING } from '../../domain/ranking';
 import { toArticle } from './article.mapper';
+import { removeFrenchStopWords } from './french-stop-words';
 
 // Articles never contain these private-use characters, so they can safely surround the matched words.
 const MATCH_START = '\uE000';
@@ -43,8 +44,12 @@ const anyWord = (query: Prisma.Sql): Prisma.Sql => Prisma.sql`
 const textConfiguration = ({ language }: SearchCriteria): Prisma.Sql =>
   Prisma.sql`${`news_${language}`}::text::regconfig`;
 
+// The French index keeps every word, so the common ones are removed here. PostgreSQL does it for English.
+const searchedText = ({ language, query }: SearchCriteria): string =>
+  language === 'fr' ? removeFrenchStopWords(query) : query;
+
 const queryTable = ({ criteria, matchMode }: Search): Prisma.Sql => {
-  const allWords = Prisma.sql`websearch_to_tsquery(${textConfiguration(criteria)}, ${criteria.query})`;
+  const allWords = Prisma.sql`websearch_to_tsquery(${textConfiguration(criteria)}, ${searchedText(criteria)})`;
   return Prisma.sql`query AS (SELECT ${matchMode === 'all' ? allWords : anyWord(allWords)} AS words)`;
 };
 

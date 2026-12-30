@@ -62,6 +62,7 @@ Code organisation:
 | Own index from RSS, not a news API | Collection, search and ranking are the exercise | Only 28 outlets, and only what their feeds contain |
 | PostgreSQL full-text search | Already there, always in sync, easy to explain | No typo tolerance, no search by meaning, some raw SQL |
 | One language per search | Common words to ignore depend on the language. Reading "AI police" in both dropped "ai", a French verb form, and highlighted unrelated French articles | No mixed results. The other language is one click away |
+| Lucene's list of French words to ignore | PostgreSQL's own list also ignores nouns: "avions" (planes) found nothing | The index keeps every French word, and the API cleans the query. "Est" (is, or east) now counts as a word |
 | "Most relevant" ignores freshness | It answers "what is this topic about?" while "Latest" answers "what is new?" | It can be weeks old on a quiet topic |
 | "Latest" needs half of the best text score | Otherwise a passing mention wins because it is recent | A threshold to tune; fewer results in that sort |
 | No highlight on a partial match | A search for "quantum computing breakthrough" highlighted an obituary | The list can still be off topic |
@@ -83,6 +84,7 @@ Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). 
 ## Known limits
 
 - French word endings are cut too far at times: "retraites" (pensions) also finds "retraits" (withdrawals).
+- A French word with two meanings finds both: "été" (summer) mostly finds "a été" (has been).
 - A search is not translated.
 - Some acronyms are also common words, and are ignored: "WHO report" only searches "report".
 - Several words are matched anywhere in the article. Quotes search for the exact phrase.
@@ -92,9 +94,10 @@ Ten real searches are judged in [docs/ranking-check.md](docs/ranking-check.md). 
 ## With more time
 
 1. **Search by meaning.** Compare the query and the articles with embeddings (pgvector). It would find close subjects, bridge both languages and stop top stories from repeating. A language model could then answer from those articles (RAG).
-2. Group results by event.
-3. Tolerate typos.
-4. Collect in a separate worker, and put a demo online.
+2. Rank with BM25, the method of Elasticsearch, where a rare word counts more than a common one. PostgreSQL needs an extension for it.
+3. Group results by event.
+4. Tolerate typos.
+5. Collect in a separate worker, and put a demo online.
 
 ## Starting point and use of AI
 
